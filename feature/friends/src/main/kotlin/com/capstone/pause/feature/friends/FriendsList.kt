@@ -150,13 +150,14 @@ internal fun StreakFlame(days: Int, modifier: Modifier = Modifier) {
 
 /**
  * 친구 랭킹(ADR-0012): 목표 이하 연속 일수가 긴 순서, 나를 포함해 모두. 1위 금 왕관, 2·3위 은·동 메달, 그 아래는 숫자.
+ * [detailOpen]은 '자세히'를 펼친 채로 시작할지(미리보기·화면 PNG용).
  */
 @Composable
-internal fun StreakRankingCard(ranking: RankingView, isDemo: Boolean) {
+internal fun StreakRankingCard(ranking: RankingView, isDemo: Boolean, detailOpen: Boolean = false) {
     if (ranking.rows.isEmpty()) return
     val colors = PauseTheme.colors
     PauseCard(title = stringResource(R.string.friends_streak_ranking_title)) {
-        var detail by rememberSaveable { mutableStateOf(false) }
+        var detail by rememberSaveable { mutableStateOf(detailOpen) }
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
