@@ -109,7 +109,7 @@
   <string name="friends_list_hint">초록 점은 지금 숏폼을 보는 친구야. 보는 중일 때만 말풍선으로 잔소리를 보낼 수 있어.</string>
   <string name="friends_streak_ranking_title">목표 지킴 랭킹</string>
   <string name="friends_streak_ranking_subtitle">각자 정한 하루 목표 이하로 본 날이 며칠째 이어지는지</string>
-  <string name="friends_streak_ranking_detail">어제까지 끝난 날만 세. 오늘 이미 목표를 넘기면 0일부터 다시 시작해. 같은 일수면 같은 순위야. 본 시간은 친구에게 보이지 않아.</string>
+  <string name="friends_streak_ranking_detail">어제까지 목표 이하로 기록된 날을 세. 감지를 꺼 둔 시간을 빼고 하루의 80%가 안 남으면 그날은 셀 수 없어.\n생각보다 짧다면 감지 설정을 확인해 봐. 오늘 목표를 넘기면 0일부터 다시 시작해.\n같은 일수면 같은 순위이고 본 시간은 친구에게 보이지 않아.</string>
   <string name="friends_streak_days">%1$d일</string>
   <string name="friends_rank_me">나</string>
   <string name="friends_rank_a11y">%1$d위 %2$s, 연속 %3$d일</string>

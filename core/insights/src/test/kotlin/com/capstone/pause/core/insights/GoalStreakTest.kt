@@ -77,4 +77,26 @@ class GoalStreakTest {
         val offToday = listOf(TimeSpan(at("2026-11-23T16:00:00"), at("2026-11-23T23:00:00")))
         assertEquals(0.75, Coverage.ofDay(todaySpan, offToday, now))
     }
+
+    /**
+     * 친구 탭 '자세히' 문구의 세 가상 사례. 공통: 목표 30분, 그저께(11-21) 첫 기록 20분, 오늘(11-23) 0분.
+     * 문구의 "하루의 80%"는 [Baseline.MIN_COVERAGE]다.
+     */
+    @Test
+    fun detailTextCases() {
+        assertEquals(0.8, Baseline.MIN_COVERAGE)
+        fun case(yesterdayMinutes: Long, off: List<TimeSpan>): Int {
+            val sessions = listOf(session("2026-11-21T12:00:00", 20), session("2026-11-22T12:00:00", yesterdayMinutes))
+            val first = GoalStreak.compute(sessions, today, zone, now, 30, off)
+            assertEquals(first, GoalStreak.compute(sessions, today, zone, now, 30, off), "같은 입력은 같은 결과")
+            return first
+        }
+        // A: 어제 20분, 감지 끈 적 없음 → 2일
+        assertEquals(2, case(20, emptyList()))
+        // B: 어제 30분(딱 목표), 감지 끈 적 없음 → 2일
+        assertEquals(2, case(30, emptyList()))
+        // C: 어제 0분, 낮 12시~밤 10시(10시간) 감지 끔 → 기록된 비율 58% → 어제에서 끊겨 0일
+        val tenHoursOff = listOf(TimeSpan(at("2026-11-22T12:00:00"), at("2026-11-22T22:00:00")))
+        assertEquals(0, case(0, tenHoursOff))
+    }
 }
