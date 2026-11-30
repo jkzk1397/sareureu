@@ -1,6 +1,7 @@
 name: release-apk
 
 # 태그(v*)를 올리면 릴리스 APK를 만들어 공개 GitHub Release에 올린다. 예: git tag v0.13 && git push origin v0.13
+# 태그를 올릴 수 없는 곳(클라우드 세션 등)에서는 `release/v0.14` 브랜치를 올려도 같다: 그 커밋으로 빌드하고 태그는 Release가 만든다.
 # 이미 있는 Release의 APK만 새로 바꾸려면 Actions 탭 › release-apk › Run workflow에 태그 이름을 넣는다.
 # 이때는 태그를 옮기지 않고 `ref`(기본 main)의 코드로 빌드해 그 Release에 올린다.
 # - 공용 서명 키로 서명한다: 이 PC에서 만든 앱과 서명이 같아 덮어 설치된다(6-B).
@@ -16,6 +17,7 @@ name: release-apk
 on:
   push:
     tags: ["v*"]
+    branches: ["release/v*"]
   workflow_dispatch:
     inputs:
       tag:
@@ -38,6 +40,8 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.event_name == 'workflow_dispatch' && inputs.ref || github.ref_name }}
+      - name: 태그 이름 정리(release/v0.14 브랜치 → v0.14)
+        run: echo "TAG=${TAG#release/}" >> "$GITHUB_ENV"
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
@@ -85,5 +89,10 @@ jobs:
             gh release upload "$TAG" "$APK" --clobber
             gh release edit "$TAG" --title "$TITLE" --notes "$NOTES"
           else
-            gh release create "$TAG" "$APK" --verify-tag --title "$TITLE" --notes "$NOTES"
+            # 태그가 없으면(release/ 브랜치로 올린 경우) 이 커밋에 태그를 만든다.
+            if git ls-remote --exit-code --tags origin "refs/tags/$TAG" > /dev/null; then
+              gh release create "$TAG" "$APK" --verify-tag --title "$TITLE" --notes "$NOTES"
+            else
+              gh release create "$TAG" "$APK" --target "$(git rev-parse HEAD)" --title "$TITLE" --notes "$NOTES"
+            fi
           fi
