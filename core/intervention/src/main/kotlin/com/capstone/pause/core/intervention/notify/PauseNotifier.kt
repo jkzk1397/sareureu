@@ -9,6 +9,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.SystemClock
+import android.widget.RemoteViews
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.Person
@@ -19,6 +21,7 @@ import com.capstone.pause.core.designsystem.R as DesignR
 import com.capstone.pause.core.designsystem.buddy.BuddyBitmap
 import com.capstone.pause.core.intervention.R
 import com.capstone.pause.core.intervention.nudge.OutgoingMessage
+import com.capstone.pause.core.intervention.overlay.BubbleTimerReceiver
 import com.capstone.pause.core.model.BuddyExpression
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -154,42 +157,68 @@ class PauseNotifier @Inject constructor(
     }
 
     /**
-     * 버블을 숨긴 동안 상단바 타이머. [endAtMs]가 있으면 다음 카드까지 거꾸로 세고(끝나면 카드가 뜬다),
-     * 없으면('오늘은 그만') 세션 시작부터 센다. 지원하는 기기(Android 16+)에서는 상단바 칩으로 보이게 요청한다.
+     * 버블을 숨긴 동안 상단바 타이머(타이머 앱처럼 남은 시간을 크게). [endAtMs]가 있으면 다음 카드까지 거꾸로 세고
+     * (끝나면 카드가 뜬다), 없으면('오늘은 그만') 세션 시작부터 센다. '다시 띄우기' 버튼을 누르면 버블이 돌아온다
+     * ([showBubbleButton]일 때만: 다른 앱 위 표시 권한이 있어야 버블을 그릴 수 있다).
      * 소리·진동 없음. 알림 권한이 없으면 아무것도 하지 않는다(카드는 그대로 뜬다).
      */
-    fun postBubbleTimer(endAtMs: Long?, sessionStartMs: Long, appLabel: String) {
+    fun postBubbleTimer(endAtMs: Long?, sessionStartMs: Long, appLabel: String, showBubbleButton: Boolean = true) {
         if (!canNotify()) return
         ensureChannels()
         val app = appLabel.ifBlank { context.getString(R.string.intervention_app_other) }
+        val counting = endAtMs != null
+        val label = if (counting) {
+            context.getString(R.string.intervention_timer_title, app)
+        } else {
+            context.getString(R.string.intervention_timer_title_snoozed, app)
+        }
+        val body = context.getString(
+            if (counting) R.string.intervention_timer_body else R.string.intervention_timer_body_snoozed,
+            buddyName,
+        )
+        // Chronometer는 부팅 뒤 경과 시간(elapsedRealtime)을 기준으로 센다: 남은(지난) 시간만큼 옮겨 둔다.
+        val nowMs = clock.now().toEpochMilli()
+        val base = SystemClock.elapsedRealtime() + if (counting) endAtMs - nowMs else sessionStartMs - nowMs
+        fun views(layout: Int) = RemoteViews(context.packageName, layout).apply {
+            setChronometer(R.id.intervention_timer_clock, base, null, true)
+            setChronometerCountDown(R.id.intervention_timer_clock, counting)
+            setTextViewText(R.id.intervention_timer_label, label)
+        }
+        val collapsed = views(R.layout.intervention_notification_timer)
+        val expanded = views(R.layout.intervention_notification_timer_big).apply {
+            setTextViewText(R.id.intervention_timer_body, body)
+        }
         val builder = NotificationCompat.Builder(context, CHANNEL_STATUS)
             .setSmallIcon(DesignR.drawable.designsystem_ic_buddy_silhouette)
-            .setContentTitle(
-                if (endAtMs != null) {
-                    context.getString(R.string.intervention_timer_title, app)
-                } else {
-                    context.getString(R.string.intervention_timer_title_snoozed, app)
-                },
-            )
-            .setContentText(
-                context.getString(
-                    if (endAtMs != null) R.string.intervention_timer_body else R.string.intervention_timer_body_snoozed,
-                    buddyName,
-                ),
-            )
+            // 사용자 지정 화면을 못 그리는 곳(잠금 화면 일부, 워치)용 글자.
+            .setContentTitle(label)
+            .setContentText(body)
+            .setStyle(NotificationCompat.DecoratedCustomViewStyle())
+            .setCustomContentView(collapsed)
+            .setCustomBigContentView(expanded)
+            .setShowWhen(false)
             .setOngoing(true)
             .setSilent(true)
             .setOnlyAlertOnce(true)
-            .setShowWhen(true)
-            .setUsesChronometer(true)
-            .setWhen(endAtMs ?: sessionStartMs)
-            .setChronometerCountDown(endAtMs != null)
             .setCategory(NotificationCompat.CATEGORY_STOPWATCH)
             .setPriority(NotificationCompat.PRIORITY_LOW)
-            .setRequestPromotedOngoing(true)
             .setContentIntent(openTab(TAB_TODAY, REQUEST_TIMER))
+        if (showBubbleButton) {
+            builder.addAction(
+                DesignR.drawable.designsystem_ic_buddy_silhouette,
+                context.getString(R.string.intervention_timer_show_bubble, buddyName),
+                showBubbleIntent(),
+            )
+        }
         notifySafely(TIMER_ID, builder.build())
     }
+
+    private fun showBubbleIntent(): PendingIntent = PendingIntent.getBroadcast(
+        context,
+        REQUEST_SHOW_BUBBLE,
+        Intent(context, BubbleTimerReceiver::class.java).setAction(BubbleTimerReceiver.ACTION_SHOW_BUBBLE),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+    )
 
     /** 상단바 타이머 지우기(세션이 끝났거나 숏폼을 떠났을 때). */
     fun clearBubbleTimer() = manager.cancel(TIMER_ID)
@@ -272,6 +301,7 @@ class PauseNotifier @Inject constructor(
         private const val REQUEST_STATUS = 12
         private const val REQUEST_FRIEND_POKE = 13
         private const val REQUEST_TIMER = 14
+        private const val REQUEST_SHOW_BUBBLE = 15
         private const val FRIEND_POKE_ID_BASE = 3000
         private const val FRIEND_POKE_ID_SPAN = 1000
     }

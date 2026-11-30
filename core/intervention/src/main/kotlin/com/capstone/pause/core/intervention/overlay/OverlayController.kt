@@ -280,6 +280,21 @@ class OverlayController @Inject constructor(
         showTimer(state)
     }
 
+    /**
+     * 상단바 타이머의 '다시 띄우기': 이 세션에서 버블을 다시 보이고 타이머 알림을 내린다.
+     * 방송 수신(메인 스레드)에서 부르지만, 안전하게 메인으로 옮겨서 한다.
+     */
+    fun restoreBubble() {
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            mainHandler.post { restoreBubble() }
+            return
+        }
+        if (hiddenSession == null) return
+        hiddenSession = null
+        clearTimer()
+        bubbleState.value?.let(::showBubble)
+    }
+
     private fun showTimer(state: NudgeCommand.ShowBubble) {
         val end = state.realMsToNext?.let { clock.now().toEpochMilli() + it }
         val previous = timerEndMs
@@ -291,7 +306,7 @@ class OverlayController @Inject constructor(
         if (same) return
         timerEndMs = end
         timerShown = true
-        notifier.postBubbleTimer(end, state.sessionStartMs, state.appLabel)
+        notifier.postBubbleTimer(end, state.sessionStartMs, state.appLabel, showBubbleButton = canDraw())
     }
 
     private fun clearTimer() {
