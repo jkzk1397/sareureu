@@ -79,3 +79,23 @@ class SafetyFilterTest {
         assertEquals("나 언제 제일 많이 봐?", r.maskedText)
     }
 }
+
+/** 말투·이름 규칙: 다른 회사 이름과 존댓말은 막고, '요'로 끝나는 낱말과 반말은 통과한다. */
+class StyleRulesTest {
+    @Test
+    fun brandNamesFailButKindsPass() {
+        assertTrue(TextRules.problems("카톡 알림 보고 들어가면 답장만 하기", 60).any { "다른 회사 이름 '카톡'" in it })
+        assertTrue(TextRules.problems("인스타 그램 대신 산책", 60).any { "다른 회사 이름" in it })
+        assertTrue(TextRules.problems("메신저 알림 보고 들어가면 답장만 하기", 60).isEmpty())
+        assertTrue(TextRules.problems("{app} 보는 중이야", 60).isEmpty())
+    }
+
+    @Test
+    fun politeEndingsFailButBanmalAndYoNounsPass() {
+        listOf("자기 전에 도움이 돼요.", "폰을 멀리 두세요", "좋은 습관입니다!", "잘 멈췄습니다").forEach {
+            assertTrue(TextRules.problems(it, 60).any { p -> "존댓말" in p }, it)
+        }
+        listOf("자기 전엔 쉬는 게 필요", "그게 제일 중요!", "폰은 책상 충전기에 두기", "학교 다니다 보면 그래", "잘 자 🌙")
+            .forEach { assertTrue(TextRules.problems(it, 60).none { p -> "존댓말" in p }, it) }
+    }
+}

@@ -46,7 +46,7 @@ class GeminiTimeMeaningTest {
         // 새 규칙이 '하루'가 빠진 문장도 막는 것(2회차, T-02)은 기록지에 '불필요한 차단'으로 적었다.
         listOf("T-01_run2", "T-02").forEach { assertIs<Validation.Invalid>(judge("v3", it), it) }
         // 뜻이 맞는 v3 출력은 계속 통과한다. T-04의 "수업이나 과제 시간"은 CLASS_WORK 맥락이라 지어낸 이유가 아니다.
-        listOf("T-01_run1", "T-04").forEach { assertIs<Validation.Valid<WeeklyReportOut>>(judge("v3", it), it) }
+        listOf("T-01_run1", "T-04").forEach { assertOnlyStyleProblems(judge("v3", it), it) }
     }
 
     @Test
@@ -69,7 +69,7 @@ class GeminiTimeMeaningTest {
     @Test
     fun v4OutputsPassUnlessTheyBreakOtherRules() {
         val pass = listOf("T-01_run1", "T-01_run2", "T-01_run3", "T-02", "T-03", "T-04", "T-06", "T-06_run3")
-        pass.forEach { assertIs<Validation.Valid<WeeklyReportOut>>(judge("v4", it), it) }
+        pass.forEach { assertOnlyStyleProblems(judge("v4", it), it) }
         // 막아야 하는 것: 근거 1개 가설(T-05), "십 분"처럼 한글 수사로 쓴 시간(T-06 2회차).
         val t05 = assertIs<Validation.Invalid>(judge("v4", "T-05"))
         assertTrue(t05.reasons.any { "근거 2개 미만" in it }, t05.reasons.toString())
@@ -89,7 +89,9 @@ class GeminiTimeMeaningTest {
         val mock = MockLlmClient(TestData.defaultPack, TestData.strategies)
         val runner = AiRunner(PromptRegistry(), mock, TestData.defaultPack, TestData.strategies, TestData.clock, "르르")
         // 1) 첫 응답이 틀린 뜻(v3 T-03)이면 이유를 붙여 다시 요청하고, 두 번째 응답(v4 T-03)이 통과하면 그것을 쓴다.
-        val retry = ScriptedClient(json = listOf(ok(raw("v3", "T-03")), ok(raw("v4", "T-03"))))
+        // v4 T-03의 전략 문장은 존댓말("막아줘요")이라 지금 규칙에 걸린다. 이유를 받은 모델이 반말로 고친 것으로 둔다.
+        val fixed = raw("v4", "T-03").replace("줘요", "줘").replace("봐요", "봐")
+        val retry = ScriptedClient(json = listOf(ok(raw("v3", "T-03")), ok(fixed)))
         val first = runner.weeklyReport(retry, input("T-03"))
         assertEquals(CallOutcome.RETRIED_PASSED, first.record.outcome)
         assertTrue(first.record.reason.orEmpty().contains("{topContextMin}"), first.record.reason)
@@ -112,6 +114,17 @@ class GeminiTimeMeaningTest {
         assertTrue(problems("이동할 때도 {avgMin} 속에서 꽤 보낸 것 같아").isNotEmpty())
     }
 
+    /**
+     * 시간 뜻 규칙으로는 통과해야 하는 출력. 2026-12-01에 더한 말투 규칙(존댓말, 지난주와 비교한 감소율)에는
+     * 이 옛 원문들이 걸리므로(전략 문장 "끊어줘요" 등) 그 이유만 있으면 시간 규칙은 통과한 것으로 본다.
+     */
+    private fun assertOnlyStyleProblems(v: Validation<WeeklyReportOut>, run: String) {
+        if (v is Validation.Invalid) {
+            val other = v.reasons.filterNot { r -> STYLE_REASONS.any { it in r } }
+            assertTrue(other.isEmpty(), "$run: $other")
+        }
+    }
+
     private fun judge(version: String, run: String): Validation<WeeklyReportOut> {
         val out = AiJson.decodeFromString(WeeklyReportOut.serializer(), raw(version, run))
         return validator.validate(out, input(run.substringBefore("_run")))
@@ -125,4 +138,17 @@ class GeminiTimeMeaningTest {
     private fun ok(text: String) = LlmResult.Success(text, "gemini-3.5-flash-lite")
 
     private fun read(path: String): String = File("src/test/resources/eval/$path").readText(Charsets.UTF_8)
+
+    /** 2026-12-01 시연 Gemini 원문: 시작할 때 대비 감소율을 지난주 대비처럼 썼다. */
+    @Test
+    fun reductionComparedWithLastWeekIsRejected() {
+        val bad = "이번 주 하루 평균 {avgMin} 동안 숏폼을 봤고, 지난주보다 {reduction}만큼 가벼워졌어!"
+        assertTrue(ReportRules.problems(bad, "summaryLine", "").any { "{reduction}" in it && "지난주" in it })
+        val ok = "하루 평균 {avgMin} 봤고, 시작할 때보다 {reduction} 줄었어!"
+        assertTrue(ReportRules.problems(ok, "summaryLine", "").isEmpty())
+    }
+
+    private companion object {
+        val STYLE_REASONS = listOf("존댓말", "{reduction}은 시작할 때보다")
+    }
 }
