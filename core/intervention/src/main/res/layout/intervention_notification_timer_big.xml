@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 버블을 숨겼을 때 상단바 타이머(펼친 모양): 아주 큰 남은 시간 + 바로 옆 "후 시청 중단 · 유튜브" → 한 줄 설명. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:layout_width="match_parent"
+  android:layout_height="wrap_content"
+  android:orientation="vertical">
+
+  <LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:baselineAligned="true"
+    android:orientation="horizontal">
+
+    <Chronometer
+      android:id="@+id/intervention_timer_clock"
+      style="@style/TextAppearance.Compat.Notification.Title"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:fontFeatureSettings="tnum"
+      android:includeFontPadding="false"
+      android:singleLine="true"
+      android:textSize="@dimen/intervention_timer_text_big"
+      android:textStyle="bold" />
+
+    <TextView
+      android:id="@+id/intervention_timer_label"
+      style="@style/TextAppearance.Compat.Notification.Title"
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:layout_marginStart="@dimen/intervention_timer_gap"
+      android:layout_weight="1"
+      android:ellipsize="end"
+      android:singleLine="true" />
+  </LinearLayout>
+
+  <TextView
+    android:id="@+id/intervention_timer_body"
+    style="@style/TextAppearance.Compat.Notification.Line2"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:maxLines="2" />
+</LinearLayout>

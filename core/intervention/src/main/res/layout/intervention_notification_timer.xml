@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 버블을 숨겼을 때 상단바 타이머(접힌 모양). 타이머 앱처럼 남은 시간을 크게, 바로 옆에 "후 시청 중단 · 유튜브". 글자색은 시스템 알림 글자 모양을 따른다(라이트·다크). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:layout_width="match_parent"
+  android:layout_height="wrap_content"
+  android:baselineAligned="true"
+  android:orientation="horizontal">
+
+  <Chronometer
+    android:id="@+id/intervention_timer_clock"
+    style="@style/TextAppearance.Compat.Notification.Title"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:fontFeatureSettings="tnum"
+    android:includeFontPadding="false"
+    android:singleLine="true"
+    android:textSize="@dimen/intervention_timer_text_collapsed"
+    android:textStyle="bold" />
+
+  <TextView
+    android:id="@+id/intervention_timer_label"
+    style="@style/TextAppearance.Compat.Notification.Title"
+    android:layout_width="0dp"
+    android:layout_height="wrap_content"
+    android:layout_marginStart="@dimen/intervention_timer_gap"
+    android:layout_weight="1"
+    android:ellipsize="end"
+    android:singleLine="true" />
+</LinearLayout>

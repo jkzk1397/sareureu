@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 상단바 타이머 알림(RemoteViews)은 Compose 토큰을 쓸 수 없어 크기만 여기에 둔다. 색은 시스템 알림 글자 모양. -->
+<resources>
+  <dimen name="intervention_timer_text_collapsed">32sp</dimen>
+  <dimen name="intervention_timer_text_big">56sp</dimen>
+  <dimen name="intervention_timer_gap">12dp</dimen>
+</resources>
