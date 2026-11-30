@@ -3,6 +3,7 @@ package com.capstone.pause.core.intervention.demo
 import com.capstone.pause.core.model.ContextSlot
 import com.capstone.pause.core.sensing.context.ContextClassifier
 import com.capstone.pause.core.sensing.context.DefaultDayRhythm
+import java.time.Instant
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneId
@@ -49,5 +50,14 @@ class PresentationTimeTest {
         assertEquals(ContextSlot.PRE_SLEEP, ContextClassifier.classify(at, DefaultDayRhythm.VALUE).slot)
         val midnight = DefaultDayRhythm.VALUE.copy(weekdaySleep = LocalTime.MIDNIGHT)
         assertEquals(ContextSlot.PRE_SLEEP, ContextClassifier.classify(at, midnight).slot)
+    }
+
+    @Test
+    fun unpinnedStartsNowUnlessFastDemoRecordEndsLater() {
+        val now = Instant.parse("2026-11-30T05:00:00Z")
+        assertEquals(now, PresentationTime.afterLast(now, null))
+        assertEquals(now, PresentationTime.afterLast(now, now.minusSeconds(600)))
+        val later = now.plusSeconds(600) // 60배속 시연 기록이 실제 시각보다 10분 뒤에 끝남
+        assertEquals(later.plus(PresentationTime.GAP), PresentationTime.afterLast(now, later))
     }
 }

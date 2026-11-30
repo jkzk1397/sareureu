@@ -48,7 +48,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
-/** 개입을 어디서 돌리나: 실제 감지(포그라운드 서비스) / 시연(앱 안, 타이머 60배속). */
+/** 개입을 어디서 돌리나: 실제 감지(포그라운드 서비스) / 시연(앱 안, 시계 60배속). */
 enum class NudgeMode { REAL, DEMO }
 
 /**
@@ -175,8 +175,9 @@ class NudgeCoordinator @Inject constructor(
 
             override fun praise(live: LiveInput) = current().praise(live)
         }
-        val speed = if (mode == NudgeMode.DEMO) DEMO_SPEED else 1.0
-        val engine = NudgeEngine(clock.zone, writer, speed)
+        // 시연 배속은 엔진이 아니라 시계로 준다(DemoController가 ShiftableClock을 DEMO_SPEED로 돌림).
+        // 그래야 카드 타이머·오늘 탭 'N분째'·저장되는 세션 길이가 같은 시간을 본다.
+        val engine = NudgeEngine(clock.zone, writer)
         val today = DayBoundary.logicalDate(clock.now(), clock.zone)
         val todayExtensions = runCatching {
             sessionRepository.observeNudges(DayBoundary.startOf(today, clock.zone), clock.now()).first()
@@ -316,7 +317,7 @@ class NudgeCoordinator @Inject constructor(
 
     /** 상수. */
     companion object {
-        /** 시연 배속(개입 타이머만). */
+        /** 시연 배속: 시연 숏폼 동안 시계가 이만큼 빨리 간다(실제 1초 = 1분). */
         const val DEMO_SPEED = 60.0
 
         /** 시연에서 '홈'으로 쓰는 가짜 런처 패키지. */

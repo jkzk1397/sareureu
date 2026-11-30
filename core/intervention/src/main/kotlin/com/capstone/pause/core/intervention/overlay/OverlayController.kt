@@ -26,8 +26,8 @@ import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.unit.Velocity
-import com.capstone.pause.core.common.AppClock
 import com.capstone.pause.core.common.AppLog
+import com.capstone.pause.core.common.ShiftableClock
 import com.capstone.pause.core.designsystem.theme.PauseTheme
 import com.capstone.pause.core.intervention.notify.PauseNotifier
 import com.capstone.pause.core.intervention.nudge.NudgeCommand
@@ -35,6 +35,7 @@ import com.capstone.pause.core.intervention.nudge.NudgeUi
 import com.capstone.pause.core.intervention.nudge.NudgeUserAction
 import com.capstone.pause.core.intervention.preview.NudgePreviewActivity
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.time.Instant
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.math.abs
@@ -63,7 +64,7 @@ import kotlinx.coroutines.launch
 class OverlayController @Inject constructor(
     @ApplicationContext private val context: Context,
     private val notifier: PauseNotifier,
-    private val clock: AppClock,
+    private val clock: ShiftableClock,
     private val log: AppLog,
 ) : NudgeUi {
 
@@ -296,7 +297,9 @@ class OverlayController @Inject constructor(
     }
 
     private fun showTimer(state: NudgeCommand.ShowBubble) {
-        val end = state.realMsToNext?.let { clock.now().toEpochMilli() + it }
+        // 상단바 타이머는 실제 시각으로 돈다. 시연은 시계를 옮기고 빠르게 돌리므로(ShiftableClock) 실제 시각으로 바꾼다.
+        val end = state.realMsToNext?.let { clock.realInstant().toEpochMilli() + clock.toRealMillis(it) }
+        val startMs = clock.toReal(Instant.ofEpochMilli(state.sessionStartMs)).toEpochMilli()
         val previous = timerEndMs
         // 끝 시각이 거의 그대로면 다시 올리지 않는다(1초마다 알림을 갱신하지 않게). 연장·오늘은 그만이면 바뀐다.
         val same = timerShown && (
@@ -306,7 +309,7 @@ class OverlayController @Inject constructor(
         if (same) return
         timerEndMs = end
         timerShown = true
-        notifier.postBubbleTimer(end, state.sessionStartMs, state.appLabel, showBubbleButton = canDraw())
+        notifier.postBubbleTimer(end, startMs, state.appLabel, showBubbleButton = canDraw())
     }
 
     private fun clearTimer() {

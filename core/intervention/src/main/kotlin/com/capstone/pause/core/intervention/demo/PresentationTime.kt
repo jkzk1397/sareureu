@@ -6,7 +6,7 @@ import java.time.Instant
 import java.time.LocalTime
 import java.time.ZoneId
 
-/** 시연 모드 '발표용 시각 고정'의 시각. 순수 함수. */
+/** 시연 숏폼의 시작 시각('발표용 시각 고정'과 겹치지 않게 두기). 순수 함수. */
 object PresentationTime {
     /** 고정 시각: 밤 11시 30분. */
     val AT: LocalTime = LocalTime.of(23, 30)
@@ -23,4 +23,7 @@ object PresentationTime {
         val after = lastEnd?.plus(GAP) ?: return base
         return maxOf(base, after)
     }
+
+    /** 시각을 고정하지 않을 때의 시작: 지금, 오늘 기록이 지금보다 늦게 끝났으면([lastEnd], 빨리 돈 시연 시계) 그 1분 뒤. */
+    fun afterLast(now: Instant, lastEnd: Instant?): Instant = lastEnd?.plus(GAP)?.let { maxOf(now, it) } ?: now
 }
