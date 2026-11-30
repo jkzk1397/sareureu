@@ -144,7 +144,7 @@ private fun AiCallRow(entry: AiCallEntry, expanded: Boolean, onAction: (AiSettin
                     R.string.settings_ai_log_row,
                     TIME.format(r.at.atZone(ZoneId.systemDefault())),
                     stringResource(r.feature.labelRes()),
-                    stringResource(r.outcome.labelRes()),
+                    stringResource(outcomeLabelRes(r.outcome, r.provider)),
                 ),
                 style = PauseTheme.type.bodySmall,
                 color = colors.ink,
@@ -220,6 +220,14 @@ private fun Provider.labelRes(): Int = when (this) {
     Provider.MOCK -> R.string.settings_ai_provider_mock
     Provider.REST_EVAL -> R.string.settings_ai_provider_eval
 }
+
+/** 'AI 쓰지 않기'로 기본 문장을 그대로 쓴 호출(제공자 MOCK, 통과)은 'AI 답 사용'이 아니라 기본 문장으로 보인다. */
+internal fun outcomeLabelRes(outcome: CallOutcome, provider: Provider): Int =
+    if (provider == Provider.MOCK && outcome == CallOutcome.PASSED) {
+        R.string.settings_ai_outcome_basic
+    } else {
+        outcome.labelRes()
+    }
 
 private fun CallOutcome.labelRes(): Int = when (this) {
     CallOutcome.PASSED -> R.string.settings_ai_outcome_passed
