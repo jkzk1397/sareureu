@@ -64,6 +64,7 @@ class ReportViewModelTest {
         override val settings: Flow<AppSettings> = this@ReportViewModelTest.settings
         override suspend fun setDemoMode(enabled: Boolean) = Unit
         override suspend fun setDemoPattern(pattern: DemoPattern) = Unit
+        override suspend fun setDemoPinnedTime(enabled: Boolean) = Unit
         override suspend fun setThemeMode(mode: ThemeMode) = Unit
         override suspend fun setShowMelt(enabled: Boolean) = Unit
         override suspend fun setAiMode(mode: AiMode) = Unit

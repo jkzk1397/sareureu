@@ -384,6 +384,7 @@ class SharingTest {
             settings.value = settings.value.copy(demoMode = enabled)
         }
         override suspend fun setDemoPattern(pattern: DemoPattern) = Unit
+        override suspend fun setDemoPinnedTime(enabled: Boolean) = Unit
         override suspend fun setThemeMode(mode: ThemeMode) = Unit
         override suspend fun setShowMelt(enabled: Boolean) = Unit
         override suspend fun setAiMode(mode: AiMode) = Unit

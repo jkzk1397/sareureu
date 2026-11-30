@@ -308,6 +308,12 @@ private fun DemoRows(uiState: SettingsUiState, onAction: (SettingsAction) -> Uni
                 onClick = { onAction(SettingsAction.SetDemoPattern(pattern)) },
             )
         }
+        SwitchRow(
+            label = stringResource(R.string.settings_demo_pinned_time),
+            description = stringResource(R.string.settings_demo_pinned_time_desc),
+            checked = uiState.demoPinnedTime,
+            onCheckedChange = { onAction(SettingsAction.SetDemoPinnedTime(it)) },
+        )
         PrimaryButton(
             text = stringResource(
                 if (uiState.seeding) R.string.settings_demo_seeding else R.string.settings_demo_reseed,
