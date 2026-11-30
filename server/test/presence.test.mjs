@@ -109,7 +109,7 @@ test('6단계: 초대 QR 페이지는 로그인 없이 열리고, 앱을 열거�
     assert.equal(response.status, 200);
     assert.match(response.headers.get('Content-Type'), /^text\/html/);
     const html = await response.text();
-    const apk = 'https://github.com/jkzk1397/sareureu/releases/download/v0.16/sareureu-week16.apk';
+    const apk = 'https://github.com/jkzk1397/sareureu/releases/download/v0.15/sareureu-week15.apk';
     assert.ok(html.includes('K7P2QXM4'));
     assert.ok(html.includes('intent://invite/K7P2QXM4#Intent;scheme=sareureu;package=com.capstone.pause;'));
     // 바로 연결된다고 말하지 않는다(요청 뒤 수락, ADR-0014).

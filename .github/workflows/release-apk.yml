@@ -85,6 +85,10 @@ jobs:
           esac
           cp app/build/outputs/apk/release/app-release.apk "$APK"
           NOTES="친구 기능(초대 코드·QR, 연결 요청과 수락, 지금 시청 중, 연속 일수 랭킹, 잔소리)이 들어간 빌드입니다. 친구 탭에서 공유에 동의하면 쓸 수 있습니다. v0.13부터 서명 키가 바뀌었습니다: v0.12 이전 버전이 깔려 있어 '앱이 설치되지 않음'이 뜨면 기존 앱을 지우고 설치해 주세요(한 번만). 시연 모드는 설정 › 더 보기 › 시연 모드. AI는 기본 문장으로 동작합니다. ${TAG} · $(git rev-parse --short HEAD) 기준."
+          # 패치 노트 파일이 있으면 그것을 쓴다(docs/release-notes/<태그>.md).
+          if [ -f "docs/release-notes/$TAG.md" ]; then
+            NOTES="$(cat "docs/release-notes/$TAG.md")"$'\n\n'"$(git rev-parse --short HEAD) 기준."
+          fi
           if gh release view "$TAG" > /dev/null 2>&1; then
             gh release upload "$TAG" "$APK" --clobber
             gh release edit "$TAG" --title "$TITLE" --notes "$NOTES"

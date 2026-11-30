@@ -31,8 +31,8 @@ val hasSharedKey: Boolean =
 android {
     defaultConfig {
         applicationId = "com.capstone.pause"
-        versionCode = 16
-        versionName = "0.16.0"
+        versionCode = 15
+        versionName = "0.15.0"
     }
     signingConfigs {
         if (hasSharedKey) {
