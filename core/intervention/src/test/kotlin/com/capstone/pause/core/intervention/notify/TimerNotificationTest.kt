@@ -74,6 +74,26 @@ class TimerNotificationTest {
         assertNull(shadowOf(manager).getNotification(PauseNotifier.TIMER_ID))
     }
 
+    @Test
+    fun whileMonitoringTheTimerReplacesTheStatusNotificationSoOnlyOneShows() {
+        notifier.foregroundActive = true
+        notifier.postBubbleTimer(now.toEpochMilli() + 60_000, now.toEpochMilli() - 600_000, "유튜브")
+        val shadow = shadowOf(manager)
+        assertEquals(1, shadow.size(), "알림은 하나")
+        val timer = assertNotNull(shadow.getNotification(PauseNotifier.STATUS_ID))
+        assertNotNull(timer.bigContentView, "감지 알림 자리에 타이머")
+        assertNull(shadow.getNotification(PauseNotifier.TIMER_ID))
+
+        notifier.clearBubbleTimer()
+        assertEquals(1, shadow.size(), "되돌린 뒤에도 하나")
+        val status = assertNotNull(shadow.getNotification(PauseNotifier.STATUS_ID))
+        assertEquals(
+            context.getString(R.string.intervention_status_title),
+            status.extras.getCharSequence(Notification.EXTRA_TITLE).toString(),
+        )
+        notifier.foregroundActive = false
+    }
+
     /** 알림 화면을 실제로 펼친다(못 펼치면 실패). 라이트·다크 PNG. */
     private fun shoot(name: String, views: RemoteViews?, heightDp: Int) {
         val remote = assertNotNull(views, name)

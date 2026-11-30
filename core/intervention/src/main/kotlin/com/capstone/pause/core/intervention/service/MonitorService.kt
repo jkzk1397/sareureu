@@ -55,6 +55,7 @@ class MonitorService : Service() {
             0
         }
         ServiceCompat.startForeground(this, PauseNotifier.STATUS_ID, notifier.statusNotification(), type)
+        notifier.foregroundActive = true
         ContextCompat.registerReceiver(
             this,
             screenReceiver,
@@ -82,6 +83,7 @@ class MonitorService : Service() {
         scope = null
         runCatching { unregisterReceiver(screenReceiver) }
         controller.onServiceRunning(false)
+        notifier.foregroundActive = false
         super.onDestroy()
     }
 

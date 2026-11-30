@@ -163,6 +163,7 @@ class PauseNotifier @Inject constructor(
      * 소리·진동 없음. 알림 권한이 없으면 아무것도 하지 않는다(카드는 그대로 뜬다).
      */
     fun postBubbleTimer(endAtMs: Long?, sessionStartMs: Long, appLabel: String, showBubbleButton: Boolean = true) {
+        val id = timerId()
         if (!canNotify()) return
         ensureChannels()
         val app = appLabel.ifBlank { context.getString(R.string.intervention_app_other) }
@@ -215,8 +216,24 @@ class PauseNotifier @Inject constructor(
                 showBubbleIntent(),
             )
         }
-        notifySafely(TIMER_ID, builder.build())
+        if (notifySafely(id, builder.build())) timerOnStatus = id == STATUS_ID
     }
+
+    /**
+     * 감지 서비스가 떠 있는지(그 서비스의 상단 알림 [STATUS_ID]가 있는지). 떠 있으면 타이머를 그 자리에 띄워
+     * 알림이 늘 하나만 보이게 한다(서비스가 켜고 끌 때 알린다).
+     */
+    @Volatile
+    var foregroundActive: Boolean = false
+        set(value) {
+            field = value
+            if (!value) timerOnStatus = false
+        }
+
+    @Volatile
+    private var timerOnStatus = false
+
+    private fun timerId(): Int = if (foregroundActive) STATUS_ID else TIMER_ID
 
     private fun showBubbleIntent(): PendingIntent = PendingIntent.getBroadcast(
         context,
@@ -226,7 +243,14 @@ class PauseNotifier @Inject constructor(
     )
 
     /** 상단바 타이머 지우기(세션이 끝났거나 숏폼을 떠났을 때). */
-    fun clearBubbleTimer() = manager.cancel(TIMER_ID)
+    fun clearBubbleTimer() {
+        // 감지 서비스 알림 자리에 띄웠으면 원래 '숏폼 감지 중'으로 되돌린다(서비스 알림은 지울 수 없다).
+        if (timerOnStatus && foregroundActive) {
+            timerOnStatus = false
+            notifySafely(STATUS_ID, statusNotification())
+        }
+        manager.cancel(TIMER_ID)
+    }
 
     /** 메시지 알림 지우기(세션이 끝났을 때). */
     fun clearBuddyMessage() = manager.cancel(MESSAGE_ID)
