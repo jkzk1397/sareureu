@@ -11,7 +11,7 @@ name: release-apk
 #   SOCIAL_BASE_URL          친구 서버 주소(https://…, local.properties의 socialBaseUrl과 같은 값)
 #   SIGNING_KEYSTORE_BASE64  공용 서명 키 파일(.jks)을 base64로 바꾼 값
 #   SIGNING_STORE_PASSWORD · SIGNING_KEY_ALIAS · SIGNING_KEY_PASSWORD
-# 파일 이름: v0.13 → sareureu-week13.apk(서버 초대 QR 페이지의 APK_URL과 같은 이름), 그 밖의 태그는 sareureu-<태그>.apk.
+# 파일 이름: v0.14 → sareureu-week14.apk(서버 초대 QR 페이지의 APK_URL과 같은 이름), 그 밖의 태그는 sareureu-<태그>.apk.
 # 같은 태그의 Release가 이미 있으면 APK를 새 것으로 바꾼다.
 on:
   push:
@@ -80,7 +80,7 @@ jobs:
             *) APK="sareureu-${TAG}.apk"; TITLE="사르르 ${TAG}";;
           esac
           cp app/build/outputs/apk/release/app-release.apk "$APK"
-          NOTES="친구 기능(초대 코드·QR, 연결 요청과 수락, 지금 시청 중, 연속 일수 랭킹, 잔소리)이 들어간 빌드입니다. 친구 탭에서 공유에 동의하면 쓸 수 있습니다. 이 버전부터 서명 키가 바뀌었습니다: 예전 버전이 깔려 있어 '앱이 설치되지 않음'이 뜨면 기존 앱을 지우고 설치해 주세요(한 번만). 시연 모드는 설정 › 더 보기 › 시연 모드. AI는 기본 문장으로 동작합니다. ${TAG} · $(git rev-parse --short HEAD) 기준."
+          NOTES="친구 기능(초대 코드·QR, 연결 요청과 수락, 지금 시청 중, 연속 일수 랭킹, 잔소리)이 들어간 빌드입니다. 친구 탭에서 공유에 동의하면 쓸 수 있습니다. v0.13부터 서명 키가 바뀌었습니다: v0.12 이전 버전이 깔려 있어 '앱이 설치되지 않음'이 뜨면 기존 앱을 지우고 설치해 주세요(한 번만). 시연 모드는 설정 › 더 보기 › 시연 모드. AI는 기본 문장으로 동작합니다. ${TAG} · $(git rev-parse --short HEAD) 기준."
           if gh release view "$TAG" > /dev/null 2>&1; then
             gh release upload "$TAG" "$APK" --clobber
             gh release edit "$TAG" --title "$TITLE" --notes "$NOTES"
