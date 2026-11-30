@@ -67,7 +67,7 @@
   <string name="intervention_timer_body_snoozed">오늘은 %1$s가 알림 없이 시간만 셀게</string>
   <!-- 상단바 타이머 알림의 버튼 -->
   <string name="intervention_timer_show_bubble">%1$s 다시 띄우기</string>
-  <!-- 타이머 바로 옆 글자: "04:12 남았어. - 유튜브", 오늘은 그만이면 "10:00째 보는 중. - 유튜브" -->
-  <string name="intervention_timer_left">남았어. - %1$s</string>
-  <string name="intervention_timer_watching">째 보는 중. - %1$s</string>
+  <!-- 타이머 바로 옆 글자: "04:12 후 시청 중단 · 유튜브", 오늘은 그만이면 "10:00째 보는 중 · 유튜브" -->
+  <string name="intervention_timer_left">후 시청 중단 · %1$s</string>
+  <string name="intervention_timer_watching">째 보는 중 · %1$s</string>
 </resources>

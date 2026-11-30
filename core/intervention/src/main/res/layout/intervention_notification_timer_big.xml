@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 버블을 숨겼을 때 상단바 타이머(펼친 모양): 아주 큰 남은 시간 + 바로 옆 "남았어. - 유튜브" → 한 줄 설명. -->
+<!-- 버블을 숨겼을 때 상단바 타이머(펼친 모양): 아주 큰 남은 시간 + 바로 옆 "후 시청 중단 · 유튜브" → 한 줄 설명. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
   android:layout_width="match_parent"
   android:layout_height="wrap_content"

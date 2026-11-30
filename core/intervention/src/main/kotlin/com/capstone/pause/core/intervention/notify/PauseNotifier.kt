@@ -167,7 +167,7 @@ class PauseNotifier @Inject constructor(
         ensureChannels()
         val app = appLabel.ifBlank { context.getString(R.string.intervention_app_other) }
         val counting = endAtMs != null
-        // 타이머 바로 옆 글자("04:12" + "남았어. - 유튜브").
+        // 타이머 바로 옆 글자("04:12" + "후 시청 중단 · 유튜브").
         val label = context.getString(
             if (counting) R.string.intervention_timer_left else R.string.intervention_timer_watching,
             app,
