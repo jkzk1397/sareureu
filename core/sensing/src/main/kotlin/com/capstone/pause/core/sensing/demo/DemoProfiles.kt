@@ -6,11 +6,10 @@ import com.capstone.pause.core.model.ContextSlot
 import com.capstone.pause.core.model.EntryPoint
 import com.capstone.pause.core.model.ExitPoint
 import com.capstone.pause.core.model.NudgeResponse
-import com.capstone.pause.core.model.Surface
 import kotlin.random.Random
 
 /** 시연용 숏폼 앱. */
-internal data class DemoApp(val packageName: String, val surface: Surface, val weight: Int)
+internal data class DemoApp(val packageName: String, val weight: Int)
 
 /** 오늘(지금까지) 세션 하나. */
 internal data class TodaySession(
@@ -60,9 +59,9 @@ internal data class DemoProfile(
 internal object DemoProfiles {
     /** 유튜브 쇼츠 · 인스타 릴스 · 틱톡(한국 스토어). */
     val apps = listOf(
-        DemoApp("com.google.android.youtube", Surface.SHORTS, 50),
-        DemoApp("com.instagram.android", Surface.REELS, 30),
-        DemoApp("com.ss.android.ugc.trill", Surface.TIKTOK_FEED, 20),
+        DemoApp("com.google.android.youtube", 50),
+        DemoApp("com.instagram.android", 30),
+        DemoApp("com.ss.android.ugc.trill", 20),
     )
 
     /** 가중치대로 앱 고르기. */

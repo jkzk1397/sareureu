@@ -61,7 +61,7 @@ class MyStandingTest {
         val start = date.atTime(15, 0).atZone(zone).toInstant()
         return ShortformSession(
             0, start, start.plusSeconds(minutes * 60), emptyList(), slot, Confidence.HIGH, false,
-            EntryPoint.Unknown, null, null, 0, 0, false, null, DataSource.DEMO,
+            EntryPoint.Unknown, null, 0, 0, false, null, DataSource.DEMO,
         )
     }
 

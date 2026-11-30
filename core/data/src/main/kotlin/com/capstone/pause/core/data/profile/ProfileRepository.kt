@@ -20,7 +20,7 @@ interface ProfileRepository {
 }
 
 /** 동의 항목(04 문서 4절). */
-enum class ConsentItem { TERMS, USAGE_ACCESS, NOTIFICATIONS, OVERLAY, ACCESSIBILITY, AI_USE, FRIENDS, PEER_COMPARE }
+enum class ConsentItem { TERMS, USAGE_ACCESS, NOTIFICATIONS, OVERLAY, AI_USE, FRIENDS, PEER_COMPARE }
 
 /** 동의 기록 하나. [version]은 고지 문구 버전(바뀌면 다시 묻는다). */
 data class ConsentRecord(val item: ConsentItem, val version: Int, val granted: Boolean, val at: Instant)

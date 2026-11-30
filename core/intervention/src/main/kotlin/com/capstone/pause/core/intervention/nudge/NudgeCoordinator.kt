@@ -269,7 +269,7 @@ class NudgeCoordinator @Inject constructor(
         val now = clock.now()
         pipeline.onNudgeStop(now)
         if (mode == NudgeMode.REAL) {
-            // 오버레이 권한이 백그라운드 액티비티 시작 예외라 PendingIntent가 아니라 바로 연다(ONE_SHOT 8절 24번).
+            // 오버레이 권한이 백그라운드 액티비티 시작 예외라 PendingIntent가 아니라 바로 연다(ONE_SHOT 8절 23번).
             runCatching {
                 context.startActivity(
                     Intent(

@@ -22,7 +22,6 @@ class MergeLiveSessionTest {
         contextConfirmed = false,
         entry = EntryPoint.Unknown,
         exit = null,
-        interaction = null,
         maxFrictionLevel = 0,
         extensions = 0,
         stoppedByNudge = false,

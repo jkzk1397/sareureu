@@ -8,7 +8,6 @@ import com.capstone.pause.core.model.ExitPoint
 import com.capstone.pause.core.model.NudgeEvent
 import com.capstone.pause.core.model.NudgeResponse
 import com.capstone.pause.core.model.ShortformSession
-import com.capstone.pause.core.model.Surface
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -29,7 +28,7 @@ private fun s(
         entry = entry,
         exit = exit,
         stoppedByNudge = stopped,
-        segments = listOf(AppSegment("com.google.android.youtube", Surface.SHORTS, it.start, it.end ?: it.start)),
+        segments = listOf(AppSegment("com.google.android.youtube", it.start, it.end ?: it.start)),
     )
 }
 

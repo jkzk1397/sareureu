@@ -47,8 +47,6 @@
   - SYSTEM_ALERT_WINDOW 보유
 - **Android 15 SAW 규칙(target 35+)**: "it must have the SYSTEM_ALERT_WINDOW permission *and* the app must currently have a visible overlay window." 즉 "the app needs to first launch a TYPE_APPLICATION_OVERLAY window *and* the window needs to be visible before you start a foreground service." 가시성은 `View.getWindowVisibility()` 또는 `onWindowVisibilityChanged()`로 확인함.
   - 출처: https://developer.android.com/develop/background-work/services/fgs/restrictions-bg-start , https://developer.android.com/about/versions/15/behavior-changes-15 / 확신도: 높음
-- 이 예외 목록에 "accessibility service가 바인딩된 경우"는 없음. 접근성 서비스를 FGS 재시작 근거로 쓰지 말 것.
-  - 출처: 위 restrictions-bg-start 페이지 / 확신도: 중간(목록에 없다는 사실만 확인함)
 
 ### BOOT_COMPLETED (Android 14~17)
 
@@ -118,67 +116,7 @@
 
 ---
 
-## 3. AccessibilityService (정밀 모드)
-
-### Play 정책 현재 상태
-
-- **isAccessibilityTool은 설정하면 안 됨**: 장애인 지원이 주목적인 서비스만 선언할 수 있음. "General assistants, antivirus software, automation tools, password managers, and launchers do not qualify"(요지). 우리 앱은 **non-accessibility tool**이므로 prominent disclosure와 consent가 필수.
-- **Prominent disclosure 요건(접근성)**:
-  - 앱 안에 있어야 함(스토어 설명, 웹사이트, 처리방침만으로는 불가)
-  - 정상 사용 흐름에서 표시
-  - "Must describe the data being accessed or collected through the AccessibilityService API"
-  - "Must explain how the data will be used and/or shared"
-  - "Must require affirmative user action for consent"
-  - "Cannot only be placed in a privacy policy or terms of service"
-  - 다른 개인정보 고지와 묶을 수 없음
-  - `AccessibilityService_description`이나 `htmlDescription`으로 대체할 수 없음
-- **Play Console 선언(non-tool)**: API가 필요한 이유, 개인/민감 데이터 수집·공유 여부, prominent disclosure와 consent 흐름을 보여주는 동영상(**거절하는 경우 포함**)을 제출함. 사용 방식이 바뀌면 다시 제출해야 하며, 선언되지 않은 사용은 정지나 계정 해지 사유가 될 수 있음. 최초 선언 의무는 "Starting November 3, 2021, apps that target API level 31"부터.
-  - 출처: https://support.google.com/googleplay/android-developer/answer/10964491?hl=en / 확신도: 높음
-- **최소 범위 원칙**: "Apps must use more narrowly scoped APIs and permissions in lieu of the Accessibility API when possible". 금지 사항: "Work around Android built-in platform security controls, privacy controls and notifications". 근거로 "UsageStats로는 YouTube 앱 안에서 Shorts 화면인지 일반 화면인지 구분할 수 없음"을 선언서와 영상에 명시할 것.
-  - 출처: https://support.google.com/googleplay/android-developer/answer/16558241?hl=en / 확신도: 높음
-- **자율 행동(AI/agent) 금지 조항**:
-  - 발표: "Policy announcement: October 30, 2025". "we are updating our Accessibility API policy to clarify and reinforce our existing rules that any use of this API that enables an app to autonomously initiate, plan, and execute actions is prohibited." 준수 기한은 "at least 30 days from October 30, 2025".
-    - 출처: https://support.google.com/googleplay/android-developer/answer/16550159
-  - 현재 정책 본문: "Any use of the Accessibility API that enables an app to autonomously initiate, plan, and execute actions or decisions" is "strictly prohibited". 단 "This does not prohibit deterministic, rule-based automation, where behavior follows a static, human-defined script"(예: "If Trigger X occurs, perform Action Y"). 검증된 isAccessibilityTool 앱만 예외.
-    - 출처: https://support.google.com/googleplay/android-developer/answer/10964491?hl=en
-  - 2026년 후속: "Policy announcement: October 29, 2026"에서 "Clarified the policy summary on the isAccessibilityTool flag usage and disclosure requirements based on app designation"(준수 기한 "at least 30 days from October 29, 2026"). 정책 요약은 이 API를 "power autonomous decision-making agents"에 쓸 수 없다고 명시함.
-    - 출처: https://support.google.com/googleplay/android-developer/answer/18100766?hl=en , https://support.google.com/googleplay/android-developer/answer/16585319
-  - 확신도: 높음(문구), **중간(10-29-2026 "clarification"의 세부 문구는 공지에 요약만 있고 diff를 확인하지 못함)**
-  - 참고: 요청서에서 말한 "2026 AI/자율행동 정책 변경"에 해당하는 독립된 2026년 시행일은 찾지 못함. 자율행동 금지는 2025-10-30에 발표됐고, 2026-10-29에는 isAccessibilityTool 지정에 따른 고지 요건이 명확화됨.
-
-### OS 제한 (Android 16/17)
-
-- **Android 17 Advanced Protection Mode(AAPM)**: "removing access to the accessibility service from all apps that are not labeled as accessibility tools" (Google Security Blog, 2026-05-12). Google 블로그(2026-10-01)는 "automatically restricts AccessibilityService access exclusively to verified applications categorized as Accessibility Tools". Android 도움말은 "Restricts accessibility services to verified accessibility tools." AAPM은 사용자가 켜는 옵션(opt-in)임. 켜면 기존 권한이 회수되고 새로 부여할 수 없음(Android Authority 베타 2 테스트, 비공식).
-  - 출처: https://blog.google/security/whats-new-in-android-security-privacy-2026/ , https://blog.google/security/android-advanced-protection-updates/ , https://support.google.com/android/answer/16339980?hl=en , (비공식) https://www.androidauthority.com/android-17-beta-2-advanced-protection-mode-accessibility-apps-3648860
-  - 확신도: 높음(제한 존재), 중간(회수 동작의 세부)
-  - 대응: `AdvancedProtectionManager.isAdvancedProtectionEnabled` + `QUERY_ADVANCED_PROTECTION_MODE` 권한으로 감지하고, AAPM이 켜져 있으면 정밀 모드를 비활성화한 뒤 UsageStats 기본 모드로 동작하도록 안내.
-    - 출처: https://developer.android.com/privacy-and-security/advanced-protection-mode / 확신도: 높음
-- Android 16: `accessibilityDataSensitive` 뷰는 non-tool 서비스의 `dispatchGesture`를 차단함(우리는 gesture를 쓰지 않으므로 무관). `announceForAccessibility`는 deprecated(우리 앱 UI에서 쓰지 말 것).
-  - 출처: https://developer.android.com/privacy-and-security/risks/tapjacking , https://developer.android.com/about/versions/16/behavior-changes-all / 확신도: 높음
-- Restricted settings: 설치 후 일부 설정(대표 예: 접근성)이 잠겨 있을 수 있고 "Allow restricted settings"로 해제함. 공식 페이지는 대상 설치 경로를 명시하지 않음. 일반적으로 사이드로드 APK 테스트 때 이 문제를 겪음(비공식).
-  - 출처: https://support.google.com/android/answer/12623953?hl=en / 확신도: 중간
-
-### 우리 사용("Shorts/Reels 화면 감지만")은 허용되는가
-
-- 판단: **조건부 허용 가능**(확신도: 중간). 이유는 다음과 같음.
-  - 자율 행동이 아님. HOME 이동은 접근성 `performGlobalAction`이 아니라 우리 앱의 Intent로 하고, 사용자가 버튼을 눌러야 실행됨.
-  - 결정 규칙이 정해진 규칙(시간 임계값 등)임.
-  - 패키지가 제한되고 저장하지 않음.
-  - 그러나 non-tool의 접근성 사용은 심사 재량이 큼.
-- 반드시 지킬 것:
-  - (a) LLM 출력이 접근성 동작을 일으키지 않도록 할 것. 접근성 서비스에는 동작 API를 아예 넣지 말 것(`canPerformGestures` 미사용, `performGlobalAction` 미사용).
-  - (b) `android:packageNames`를 YouTube/Instagram/TikTok 패키지로 제한.
-  - (c) 이벤트는 `typeWindowStateChanged|typeViewScrolled`만 받음(`typeAllMask` 금지. 문서도 "resource intensive"라고 경고함).
-  - (d) 노드 트리 조회가 필요하면 `canRetrieveWindowContent=true`가 되는데, 그 경우 disclosure에 "화면 구조(뷰 ID/클래스명) 확인"을 명시해야 함.
-  - (e) 기능은 선택 사항이며 거절해도 기본 모드로 동작해야 함(영상에 거절 흐름 포함).
-  - 출처: https://developer.android.com/guide/topics/ui/accessibility/service
-- **Disclosure 예시(한국어, 별도 화면, "동의하고 설정으로 이동" / "사용 안 함" 버튼)**:
-  > 정밀 모드는 Android 접근성 서비스를 사용합니다. 켜면 이 앱은 YouTube, Instagram, TikTok이 앞에 있을 때만 현재 화면이 Shorts·Reels·TikTok 피드인지 알기 위해 화면 전환·스크롤 이벤트와 화면 구성 요소 이름을 확인합니다. 화면의 글자, 영상, 댓글, 계정 정보는 읽거나 저장하지 않습니다. 판단은 기기 안에서만 이루어지며, 결과(숏폼 화면 여부)는 저장하거나 서버·AI로 보내지 않습니다. 이 앱은 접근성 서비스로 다른 앱을 조작하지 않습니다. 정밀 모드는 언제든 끌 수 있고, 꺼도 기본 기능(앱 사용 시간 기반 알림)은 그대로 사용할 수 있습니다.
-  - 근거 요건: https://support.google.com/googleplay/android-developer/answer/10964491?hl=en , https://support.google.com/googleplay/android-developer/answer/10144311?hl=en (문안은 제안이며 공식 예시가 아님)
-
----
-
-## 4. 오버레이, 알림, UI 동작 변경
+## 3. 오버레이, 알림, UI 동작 변경
 
 ### 오버레이 (SYSTEM_ALERT_WINDOW / TYPE_APPLICATION_OVERLAY)
 
@@ -224,7 +162,7 @@
 
 ---
 
-## 5. 패키지명
+## 4. 패키지명
 
 | 앱 | 패키지명 | 확인 |
 |---|---|---|
@@ -239,11 +177,11 @@
 
 - 출처: https://play.google.com/store/apps/details?id=com.google.android.youtube , https://play.google.com/store/apps/details?id=com.instagram.android , https://play.google.com/store/apps/details?id=com.instagram.lite , https://play.google.com/store/apps/details?id=com.zhiliaoapp.musically , https://play.google.com/store/apps/details?id=com.ss.android.ugc.trill&hl=ko&gl=KR , https://play.google.com/store/apps/details?id=com.zhiliaoapp.musically.go , https://play.google.com/store/apps/details?id=com.ss.android.ugc.tiktok.lite
 - 확신도: 높음(Douyin 제외)
-- 권장: TikTok 패키지 4종과 Instagram 2종을 모두 추적 목록과 `<queries>`, 접근성 `packageNames`에 넣을 것. KR 스토어에서 musically 설치 버튼이 보이지 않은 것은 페이지 텍스트 기준이라 가용성을 단정할 수 없음(확신도: 중간).
+- 권장: TikTok 패키지 4종과 Instagram 2종을 모두 추적 목록과 `<queries>`에 넣을 것. KR 스토어에서 musically 설치 버튼이 보이지 않은 것은 페이지 텍스트 기준이라 가용성을 단정할 수 없음(확신도: 중간).
 
 ---
 
-## 6. Firebase AI Logic (Gemini Developer API)
+## 5. Firebase AI Logic (Gemini Developer API)
 
 - **Gradle**: `implementation(platform("com.google.firebase:firebase-bom:35.1.0"))`, `implementation("com.google.firebase:firebase-ai")`. 디버그용은 `firebase-appcheck-debug`. 초기화는 `Firebase.ai(backend = GenerativeBackend.googleAI()).generativeModel("gemini-3.8-flash")`(문서 예시). 문서는 모델명을 Remote Config로 관리하라고 권장함.
   - 출처: https://firebase.google.com/docs/ai-logic/get-started?platform=android / 확신도: 높음
@@ -289,7 +227,7 @@
 
 ---
 
-## 7. ML Kit GenAI Prompt API (온디바이스 Gemini Nano)
+## 6. ML Kit GenAI Prompt API (온디바이스 Gemini Nano)
 
 - **상태**: Beta. 2026-01-28 1.0.0-beta1에서 Alpha를 졸업함. "not subject to any SLA or deprecation policy."
   - 출처: https://developers.google.com/ml-kit/release-notes , https://developers.google.com/ml-kit/genai/prompt/android / 확신도: 높음
@@ -316,7 +254,7 @@
 
 ---
 
-## 8. 한국 법률 (짧게)
+## 7. 한국 법률 (짧게)
 
 - **현행 개인정보 보호법**: 법률 제21445호, 2026-03-10 일부개정, **2026-09-11 시행**.
   - 출처: https://www.law.go.kr/LSW/lsInfoP.do?lsId=011357&ancYnChk=0 / 확신도: 높음

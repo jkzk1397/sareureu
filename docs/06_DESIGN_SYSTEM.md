@@ -234,6 +234,5 @@ enum class FriendCharacter { BROWN, CHOCO, COTTON, DROP, JELLY, MARSH, MINT, STA
 | 7 | 코치 채팅 | `07_coach.png` |
 | 8 | 친구: 랭킹·잔소리 | `08_friends.png` |
 | 9 | 온보딩: 하루 리듬 | `09_onboarding_rhythm.png` |
-| 10 | 권한 고지(정밀 모드) | `10_permission.png` |
 
 목업의 숫자·이름은 모두 가상이다. 12장을 묶은 PDF: `docs/design/sareureu_screen_mockups.pdf`(2쪽에 팀 시안과 르르 규칙).

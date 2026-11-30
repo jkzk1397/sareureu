@@ -42,7 +42,7 @@ UI_LANGUAGE    = ko
 1. **막지 않고 말 건다.** 다른 앱을 닫거나 조작하지 않는다. '그만 볼래'는 모든 단계에서 1탭 → 홈 화면 인텐트.
 2. **숫자는 코드, 말은 AI.** 생성 문구는 자리표시자만, 채팅 숫자는 도구 결과와 일치해야 한다. 모든 AI 출력은 스키마 + 검증기 통과 후에만 표시.
 3. **카톡 위장 금지.** 메신저 느낌은 우리 앱의 `MessagingStyle` 알림(르르 또는 친구가 맡긴 잔소리)으로.
-4. **감지 소스 3종을 같은 인터페이스로**: 사용 기록(기본) / 접근성(선택 정밀 모드) / 시연.
+4. **감지 소스를 같은 인터페이스로**: 사용 기록(기본) / 시연.
 5. **개입 엔진은 AI에 의존하지 않는다.** 문구는 미리 만든 문구 팩에서 고른다. LLM은 앱이 화면에 있을 때만 부른다.
 6. **원시 기록은 기기 밖으로 나가지 않는다.** 클라우드에는 계산된 요약과 동의한 합계만.
 7. **랭킹은 기준선 대비 감소율**, 기록률 80% 미만인 날 제외, 꼴찌 비공개.
@@ -133,13 +133,12 @@ UI_LANGUAGE    = ko
 ### 5단계 · 리포트·친구·설정
 - `feature:report`: 목업 05 — 일주일 시계(+표 보기 히트맵), 맥락별 합계 막대, 진입→앱→이탈 흐름도(상위 5 + 기타), 세션 길이 분포, 또래 비교(시연 데이터 표시), 유형 카드(공유 이미지는 P1).
 - `feature:friends`: 목업 08 — 가상 친구로 감소율 랭킹(상위 3 + 나, 측정 중 표시), 주간 리그 카드(P1은 '곧 열려요'), 잔소리 맡기기(AI 초안, 40자, 금지 표현 필터), 함께 챌린지. `SOCIAL_BACKEND=firebase`일 때만 Firestore 사용(04 문서 7절).
-- `feature:settings`: 맥락별 임계값, 예약 알림, 추적 앱, 감지 방식(앱 단위/정밀), AI 제공자, AI가 한 일, 개인정보(내보내기 JSON, 모든 기록 삭제), 테마(시스템/라이트/다크), 시연 모드(패턴 선택, 데이터 넣기/지우기), 개발자 메뉴(최근 세션, 감지 로그).
+- `feature:settings`: 맥락별 임계값, 예약 알림, 추적 앱, AI 제공자, AI가 한 일, 개인정보(내보내기 JSON, 모든 기록 삭제), 테마(시스템/라이트/다크), 시연 모드(패턴 선택, 데이터 넣기/지우기), 개발자 메뉴(최근 세션, 감지 로그).
 - **완료 기준**: PRD 11절 시연 시나리오 1~7번이 시연 모드에서 끝까지 돈다.
 
 ### 6단계 · 마감
 - 접근성: TalkBack 라벨, 글자 200%에서 잘림 없음, 터치 48dp, 색만으로 의미 전달 없음(맥락은 아이콘+이름).
 - 다크 모드 전 화면 확인, 화면 꺼짐 시 폴링 중지 확인, 메모리 누수(오버레이 창 제거) 확인.
-- (P1, 시간이 남으면) 정밀 모드 `AccessibilitySource` — `isAccessibilityTool`을 선언하지 않는다. `android:packageNames`는 추적 앱 7개로 제한, `accessibilityEventTypes="typeWindowStateChanged|typeViewScrolled|typeViewClicked"`만(넘김·클릭 **횟수**용, `typeAllMask` 금지), `canPerformGestures` 없음, `performGlobalAction` 금지. 화면 구조를 봐야 하면 `canRetrieveWindowContent="true"`로 하고 고지에 '화면 구성 요소 이름 확인'을 적는다. 켜기 전에 **별도 고지 화면**(읽는 것·쓰는 곳·하지 않는 것, '동의하고 설정으로 이동' / '사용 안 함', 거절해도 기본 모드 동작)을 띄운다 — 문안은 `docs/research/policy.md` 3절. Android 17의 고급 보호 모드가 켜져 있으면(`AdvancedProtectionManager`, 권한 `QUERY_ADVANCED_PROTECTION_MODE`) 정밀 모드를 끄고 기본 모드로 안내한다. 이 기능을 넣으면 Play Console 접근성 선언과 동영상(거절 흐름 포함)이 필요하다는 것을 `BUILD_REPORT.md`에 적는다.
 - `README.md`(빌드·실행·시연 방법), `docs/BUILD_REPORT.md` 최종본.
 
 ## 8. 실수하기 쉬운 곳 (반드시 지킨다)
@@ -149,9 +148,9 @@ UI_LANGUAGE    = ko
 4. **사용 기록**: 권한은 `AppOpsManager.unsafeCheckOpNoThrow(OPSTR_GET_USAGE_STATS, uid, packageName)`로 확인하고, 설정 화면은 `Settings.ACTION_USAGE_ACCESS_SETTINGS`. 앱의 `onResume`마다 권한을 다시 확인하고, 꺼져 있으면 서비스를 멈추고 고지 화면 → 설정으로 안내한다. 다른 앱 사용 기록은 Play 사용자 데이터 정책의 민감 정보라 **앱 안 고지(권한 화면으로 보내기 직전, 다른 고지와 묶지 않음, 뒤로 가기는 동의가 아님)** + 개인정보처리방침 + Data safety가 필요하다. `QUERY_ALL_PACKAGES`는 쓰지 않는다.
 5. **패키지 가시성**: `<queries>`에는 추적 앱 7개의 `<package>`와 MAIN/LAUNCHER `<intent>`만. `QUERY_ALL_PACKAGES` 금지.
 6. **알림**: 33+에서 `POST_NOTIFICATIONS` 런타임 요청, 보내기 전 `areNotificationsEnabled()`. 헤드업은 채널 중요도 HIGH. 메시지 알림은 `NotificationCompat.MessagingStyle` + `Person`만 쓰고 **대화 단축키(`pushDynamicShortcut`, `setShortcutId`)는 붙이지 않는다**: 안드로이드의 '대화' 섹션은 사람 사이의 실시간 대화용이라 AI 캐릭터 알림을 거기 올리지 않는다. 보낸 사람 이름은 사람으로 오해하지 않게 `intervention_sender_buddy`("르르 · 사르르"), 친구 잔소리는 `intervention_sender_friend`("민지 · 맡겨 둔 잔소리"). 개입 알림은 짧은 간격으로 연달아 보내지 않고(같은 세션에 1개를 갱신), 채널·그룹 키를 나눈다.
-7. **'그만' 동작**: `Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(FLAG_ACTIVITY_NEW_TASK)`. 접근성 `performGlobalAction`을 쓰지 않는다.
+7. **'그만' 동작**: `Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(FLAG_ACTIVITY_NEW_TASK)`.
 8. **정확한 알람 안 씀**: `SCHEDULE_EXACT_ALARM`/`USE_EXACT_ALARM` 선언 금지. WorkManager로 충분하다.
-9. **Hilt**: 서비스·접근성 서비스는 `@AndroidEntryPoint`. 워커는 `androidx.hilt:hilt-work` + `HiltWorkerFactory`, 매니페스트에서 기본 WorkManager 초기화를 제거.
+9. **Hilt**: 서비스는 `@AndroidEntryPoint`. 워커는 `androidx.hilt:hilt-work` + `HiltWorkerFactory`, 매니페스트에서 기본 WorkManager 초기화를 제거.
 10. **Room**: KSP, `exportSchema = true`, `room.schemaLocation` 인자, 파괴적 마이그레이션 금지.
 11. **DataStore**: 파일당 인스턴스 하나(Hilt 싱글턴).
 12. **Firebase가 없을 때**: `google-services.json`이 없으면 플러그인을 적용하지 않고, `FirebaseApp` 초기화 여부를 확인해 클라우드 AI·소셜을 끈다. 앱은 절대 크래시하지 않는다.
@@ -161,15 +160,14 @@ UI_LANGUAGE    = ko
 16. **문구**: 모든 한국어 문구는 모듈별 `strings.xml`. 캐릭터 문구는 문구 팩 JSON.
 17. **폰트**: 키트에 `core/designsystem/src/main/res/font/pause_sans_variable.ttf`(Pretendard 서브셋 가변 글꼴)가 있다. 굵기별로 `FontVariation.Settings(FontVariation.weight(n))`을 준 `Font`를 여러 개 등록해 `FontFamily`를 만든다. 파일 이름·라이선스(`licenses/Pretendard-OFL.txt`)를 바꾸지 않는다.
 18. **제조사 절전**: 삼성 등은 백그라운드를 강하게 막는다. 온보딩 끝에 앱 절전 예외 설정 안내 화면(직접 예외 요청 대신 설정 화면으로 이동).
-19. **접근성 서비스(정밀 모드)**: `isAccessibilityTool`을 선언하지 않는다. `packageNames`를 추적 앱으로 제한, 이벤트는 창 상태 변경·스크롤·클릭만, 화면 글자는 판별에만 쓰고 저장하지 않는다. 앱 안 고지 화면을 반드시 먼저 띄운다.
-20. **AGP 9 내장 Kotlin**: 안드로이드 모듈에 `org.jetbrains.kotlin.android`를 적용하지 않는다(적용하면 빌드 오류). 순수 JVM 모듈만 `org.jetbrains.kotlin.jvm`. Compose 컴파일러 플러그인 `org.jetbrains.kotlin.plugin.compose`와 직렬화 플러그인은 Kotlin과 같은 버전. KSP는 2.3.x(Kotlin과 따로 번호). kapt는 못 쓴다.
-21. **JDK**: Gradle은 JDK 21로 돌리고(Robolectric이 SDK 36 이상에서 JDK 21 요구), `compileOptions`/`jvmTarget`은 17.
-22. **Navigation 3**: 화면마다 ViewModel 범위를 나누려면 `NavDisplay`의 `entryDecorators`에 `rememberSaveableStateHolderNavEntryDecorator()`와 `rememberViewModelStoreNavEntryDecorator()`를 넣는다(정확한 이름은 Navigation 3 1.2 문서로 확인). `hiltViewModel()`은 `androidx.hilt:hilt-lifecycle-viewmodel-compose`. 하단 탭은 탭별 백 스택을 `app`이 가진다.
-23. **targetSdk 36 동작**: 엣지 투 엣지를 끌 수 없다(14번). 예측형 뒤로 가기가 기본이라 `onBackPressed`가 불리지 않는다 → `BackHandler`/`OnBackPressedCallback`. 600dp 이상 화면에서 방향·크기 고정이 무시되니 세로 고정을 가정하지 않는다.
-24. **'그만'의 홈 이동**: 오버레이에서 `PendingIntent`가 아니라 직접 `startActivity(homeIntent)`로 연다(오버레이 권한이 백그라운드 액티비티 시작 예외).
-25. **AI 출력 신고**: Play AI 생성 콘텐츠 정책에 따라 AI가 쓴 문장마다 앱 안 '신고' 동작(05 문서 7절).
-26. **연령**: 온보딩 첫 화면에서 만 18세 미만이면 종료(ADR-0009). AI 동의 화면에 "입력이 Google 서버(국외)로 가고, 무료 등급에서는 서비스 개선에 쓰일 수 있음"을 적는다(04 문서 5절).
-27. **브랜드 이름**: Kotlin 코드에 '사르르'·'르르'를 쓰지 않는다. `R.string.app_name`, `R.string.buddy_name`, 문구 팩의 `{buddy}` 자리표시자만.
+19. **AGP 9 내장 Kotlin**: 안드로이드 모듈에 `org.jetbrains.kotlin.android`를 적용하지 않는다(적용하면 빌드 오류). 순수 JVM 모듈만 `org.jetbrains.kotlin.jvm`. Compose 컴파일러 플러그인 `org.jetbrains.kotlin.plugin.compose`와 직렬화 플러그인은 Kotlin과 같은 버전. KSP는 2.3.x(Kotlin과 따로 번호). kapt는 못 쓴다.
+20. **JDK**: Gradle은 JDK 21로 돌리고(Robolectric이 SDK 36 이상에서 JDK 21 요구), `compileOptions`/`jvmTarget`은 17.
+21. **Navigation 3**: 화면마다 ViewModel 범위를 나누려면 `NavDisplay`의 `entryDecorators`에 `rememberSaveableStateHolderNavEntryDecorator()`와 `rememberViewModelStoreNavEntryDecorator()`를 넣는다(정확한 이름은 Navigation 3 1.2 문서로 확인). `hiltViewModel()`은 `androidx.hilt:hilt-lifecycle-viewmodel-compose`. 하단 탭은 탭별 백 스택을 `app`이 가진다.
+22. **targetSdk 36 동작**: 엣지 투 엣지를 끌 수 없다(14번). 예측형 뒤로 가기가 기본이라 `onBackPressed`가 불리지 않는다 → `BackHandler`/`OnBackPressedCallback`. 600dp 이상 화면에서 방향·크기 고정이 무시되니 세로 고정을 가정하지 않는다.
+23. **'그만'의 홈 이동**: 오버레이에서 `PendingIntent`가 아니라 직접 `startActivity(homeIntent)`로 연다(오버레이 권한이 백그라운드 액티비티 시작 예외).
+24. **AI 출력 신고**: Play AI 생성 콘텐츠 정책에 따라 AI가 쓴 문장마다 앱 안 '신고' 동작(05 문서 7절).
+25. **연령**: 온보딩 첫 화면에서 만 18세 미만이면 종료(ADR-0009). AI 동의 화면에 "입력이 Google 서버(국외)로 가고, 무료 등급에서는 서비스 개선에 쓰일 수 있음"을 적는다(04 문서 5절).
+26. **브랜드 이름**: Kotlin 코드에 '사르르'·'르르'를 쓰지 않는다. `R.string.app_name`, `R.string.buddy_name`, 문구 팩의 `{buddy}` 자리표시자만.
 
 ## 9. 시연 수용 테스트 (사람이 따라 하는 체크리스트로 README에 넣는다)
 PRD 11절 1~7번을 그대로 적고, 각 단계에서 무엇이 보여야 하는지(목업 파일 이름)를 적는다. 6단계 끝에 직접 따라 해 보고 결과를 `BUILD_REPORT.md`에 적는다.

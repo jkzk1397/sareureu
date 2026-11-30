@@ -37,7 +37,7 @@ class StreakRankingTest {
         val live = ShortformSession(
             id = 0, start = start, end = null, segments = emptyList(), context = ContextSlot.OTHER,
             contextConfidence = Confidence.HIGH, contextConfirmed = false, entry = EntryPoint.Unknown, exit = null,
-            interaction = null, maxFrictionLevel = 0, extensions = 0, stoppedByNudge = false, checkIn = null,
+            maxFrictionLevel = 0, extensions = 0, stoppedByNudge = false, checkIn = null,
             source = DataSource.REAL,
         )
         assertTrue(PresenceRules.isWatching(live))

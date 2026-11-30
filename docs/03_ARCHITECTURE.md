@@ -9,7 +9,7 @@ flowchart LR
     direction TB
     UI["화면 (feature:*)<br/>오늘 · 리포트 · 코치 · 친구 · 설정 · 온보딩"]
     INT["core:intervention<br/>포그라운드 서비스 · 규칙 엔진<br/>플로팅 르르 · 카드 · 메시지 알림"]
-    SEN["core:sensing<br/>UsageStats / 접근성 / 시연<br/>세션 · 맥락 · 경로"]
+    SEN["core:sensing<br/>UsageStats / 시연<br/>세션 · 맥락 · 경로"]
     INS["core:insights<br/>순수 계산: 시계·감소율·위험 시간대·유형"]
     AI["core:ai (안드로이드) + core:ai-engine (순수 JVM)<br/>LlmClient · 프롬프트 · 검증기 · 안전 · 감사 로그 · 평가"]
     DATA[("core:data + core:database<br/>Room · DataStore")]
@@ -72,7 +72,7 @@ flowchart TB
 ### 3.1 감지 → 세션 → 맥락·경로
 ```mermaid
 sequenceDiagram
-  participant SRC as ForegroundSource<br/>(UsageStats/접근성/시연)
+  participant SRC as ForegroundSource<br/>(UsageStats/시연)
   participant TR as SessionTracker
   participant CC as ContextClassifier
   participant PR as PathResolver
@@ -86,7 +86,7 @@ sequenceDiagram
   TR->>PR: 직후 이벤트 → ExitPoint
   TR->>DB: 세션 확정 저장
 ```
-- `ForegroundSource`(ADR-0004): `UsageStatsSource`는 화면이 켜져 있을 때만 짧은 주기로 `queryEvents`를 조회한다(화면 꺼지면 즉시 멈춤). `AccessibilitySource`는 창 전환 이벤트로 즉시 판단하고, 숏폼 화면 판별 규칙(`assets/surface_rules.json`)과 넘김·클릭 횟수를 더한다. `DemoEventSource`는 시나리오 재생(1초 = 1분 배속 가능).
+- `ForegroundSource`(ADR-0004): `UsageStatsSource`는 화면이 켜져 있을 때만 짧은 주기로 `queryEvents`를 조회한다(화면 꺼지면 즉시 멈춤). `DemoEventSource`는 시나리오 재생(1초 = 1분 배속 가능).
 - 앱 이름·종류: 런처 앱을 `<queries>`(MAIN/LAUNCHER intent)로 보이게 하고 `ApplicationInfo.category` + `assets/app_kinds.json`(카카오톡=MESSENGER, 에브리타임=SOCIAL 등 큐레이션)으로 `AppKind`를 정한다. `QUERY_ALL_PACKAGES`는 쓰지 않는다.
 
 ### 3.2 개입 사다리 (PRD 7.2)
@@ -167,14 +167,12 @@ sequenceDiagram
 | `FOREGROUND_SERVICE` + `FOREGROUND_SERVICE_SPECIAL_USE` | intervention | 사용자가 켠 동안 감지 | 유형 `specialUse` 하나 + `PROPERTY_SPECIAL_USE_FGS_SUBTYPE`. Play Console 선언·동영상 필요 |
 | `POST_NOTIFICATIONS` (13+) | intervention | 메시지 알림·예약 알림 | 런타임 요청 |
 | `SYSTEM_ALERT_WINDOW` (특별 접근) | intervention | 플로팅 르르·카드 | 거절 시 알림으로 대체 |
-| `BIND_ACCESSIBILITY_SERVICE` (서비스 선언) | sensing | 정밀 모드(선택) | `isAccessibilityTool` 선언 금지. 앱 안 고지 필수 |
 | `RECEIVE_BOOT_COMPLETED` | intervention | 재부팅 후 알림 예약 복구, 감지를 켜 둔 경우 서비스 재시작 | `specialUse`는 부팅 시작 금지 목록에 없음(Android 15) |
 | `<queries>` 추적 앱 7개 `<package>` + MAIN/LAUNCHER | sensing | 추적 앱 확인, 앱 이름·종류 표시 | `QUERY_ALL_PACKAGES` 금지 |
-| (P1) `QUERY_ADVANCED_PROTECTION_MODE` | sensing | Android 17 고급 보호 모드면 정밀 모드 끄기 | 정밀 모드를 넣을 때만 |
 | `INTERNET` | ai, social | Firebase | — |
 | (P2) `ACTIVITY_RECOGNITION` | sensing | 이동 맥락 정확도 | MVP 제외 |
 
-정책 메모(`docs/02_RESEARCH.md` 4절): 포그라운드 서비스는 `specialUse` 하나·사용자가 화면에서 켤 때만 시작, 정확한 알람 미사용, 배터리 최적화 예외는 직접 요청하지 않고 설정 화면 안내만, 사용 기록·접근성은 앱 안 고지 + Play Console 선언, AI 출력 신고 버튼, 만 18세 이상.
+정책 메모(`docs/02_RESEARCH.md` 4절): 포그라운드 서비스는 `specialUse` 하나·사용자가 화면에서 켤 때만 시작, 정확한 알람 미사용, 배터리 최적화 예외는 직접 요청하지 않고 설정 화면 안내만, 사용 기록은 앱 안 고지 + Play Console 선언, AI 출력 신고 버튼, 만 18세 이상.
 
 ## 6. 버전 표 (여기 적힌 값만 쓴다)
 > `gradle/libs.versions.toml`은 이 표에서 만든다. 에이전트는 버전을 올리지 않는다. 표를 바꾸려면 R1이 ADR-0007을 갱신한다.
@@ -222,7 +220,7 @@ sequenceDiagram
 ├── feature/{onboarding,today,report,coach,friends,settings}/
 ├── core/ai-engine/src/main/resources/prompts/ # weekly_report_v1.md …
 ├── core/ai-engine/src/test/resources/eval/    # 평가 데이터
-├── core/sensing/src/main/assets/    # app_kinds.json, surface_rules.json, demo/
+├── core/sensing/src/main/assets/    # app_kinds.json, demo/
 ├── core/designsystem/src/main/res/font/  # Pretendard(pause_sans_variable.ttf)
 ├── core/designsystem/src/main/res/drawable-nodpi/  # designsystem_buddy_body.webp (+ melt_1~3)
 ├── core/data/src/main/assets/       # copy/default_pack.json, strategies.json

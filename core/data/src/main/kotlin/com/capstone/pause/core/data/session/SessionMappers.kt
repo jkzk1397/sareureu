@@ -9,7 +9,6 @@ import com.capstone.pause.core.model.AppSegment
 import com.capstone.pause.core.model.DataSource
 import com.capstone.pause.core.model.EntryPoint
 import com.capstone.pause.core.model.ExitPoint
-import com.capstone.pause.core.model.InteractionStats
 import com.capstone.pause.core.model.NudgeEvent
 import com.capstone.pause.core.model.ShortformSession
 
@@ -71,10 +70,6 @@ internal fun ShortformSession.toEntity(): SessionEntity {
         entryValue = entryValue,
         exitType = exitPair?.first,
         exitValue = exitPair?.second,
-        swipes = interaction?.swipes,
-        medianSwipeIntervalSec = interaction?.medianSwipeIntervalSec,
-        likes = interaction?.likes,
-        otherClicks = interaction?.otherClicks,
         maxFrictionLevel = maxFrictionLevel,
         extensions = extensions,
         stoppedByNudge = stoppedByNudge,
@@ -84,27 +79,21 @@ internal fun ShortformSession.toEntity(): SessionEntity {
 }
 
 internal fun ShortformSession.segmentEntities(): List<SegmentEntity> = segments.map {
-    SegmentEntity(sessionId = id, packageName = it.packageName, surface = it.surface, start = it.start, end = it.end)
+    SegmentEntity(sessionId = id, packageName = it.packageName, start = it.start, end = it.end)
 }
 
 internal fun SessionWithSegments.toModel(): ShortformSession {
     val s = session
-    val interaction = if (s.swipes != null) {
-        InteractionStats(s.swipes ?: 0, s.medianSwipeIntervalSec ?: 0.0, s.likes ?: 0, s.otherClicks ?: 0)
-    } else {
-        null
-    }
     return ShortformSession(
         id = s.id,
         start = s.start,
         end = s.end,
-        segments = segments.sortedBy { it.start }.map { AppSegment(it.packageName, it.surface, it.start, it.end) },
+        segments = segments.sortedBy { it.start }.map { AppSegment(it.packageName, it.start, it.end) },
         context = s.context,
         contextConfidence = s.contextConfidence,
         contextConfirmed = s.contextConfirmed,
         entry = decodeEntry(s.entryType, s.entryValue),
         exit = decodeExit(s.exitType, s.exitValue),
-        interaction = interaction,
         maxFrictionLevel = s.maxFrictionLevel,
         extensions = s.extensions,
         stoppedByNudge = s.stoppedByNudge,

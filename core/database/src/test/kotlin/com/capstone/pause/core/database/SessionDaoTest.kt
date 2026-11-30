@@ -7,7 +7,6 @@ import com.capstone.pause.core.database.entity.SessionEntity
 import com.capstone.pause.core.model.Confidence
 import com.capstone.pause.core.model.ContextSlot
 import com.capstone.pause.core.model.DataSource
-import com.capstone.pause.core.model.Surface
 import java.time.Instant
 import kotlin.test.assertEquals
 import kotlinx.coroutines.flow.first
@@ -38,7 +37,6 @@ class SessionDaoTest {
         start = Instant.ofEpochSecond(start), end = Instant.ofEpochSecond(start + 600),
         context = ContextSlot.PRE_SLEEP, contextConfidence = Confidence.HIGH, contextConfirmed = false,
         entryType = "FROM_APP", entryValue = "MESSENGER", exitType = "SCREEN_OFF", exitValue = null,
-        swipes = null, medianSwipeIntervalSec = null, likes = null, otherClicks = null,
         maxFrictionLevel = 1, extensions = 0, stoppedByNudge = false, checkIn = null, source = source,
     )
 
@@ -48,7 +46,6 @@ class SessionDaoTest {
         val segment = SegmentEntity(
             sessionId = 0,
             packageName = "com.google.android.youtube",
-            surface = Surface.APP_UNKNOWN,
             start = Instant.ofEpochSecond(1000),
             end = Instant.ofEpochSecond(1600),
         )

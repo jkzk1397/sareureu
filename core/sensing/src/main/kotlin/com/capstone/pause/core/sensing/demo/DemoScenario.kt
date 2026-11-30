@@ -148,7 +148,6 @@ object DemoScenario {
                 contextConfirmed = false,
                 entry = entry,
                 exit = exit,
-                interaction = null,
                 maxFrictionLevel = nudges.maxOfOrNull { it.level } ?: 0,
                 extensions = nudges.count { it.response == NudgeResponse.EXTEND },
                 stoppedByNudge = isStopped,
@@ -181,13 +180,13 @@ object DemoScenario {
     private fun segments(p: Placed, entry: EntryPoint, random: Random): List<AppSegment> {
         val first = DemoProfiles.pickApp(random)
         if (entry !is EntryPoint.FromShortform || p.draft.minutes < 4) {
-            return listOf(AppSegment(first.packageName, first.surface, p.start, p.end))
+            return listOf(AppSegment(first.packageName, p.start, p.end))
         }
         val split = p.start.plusSeconds(p.draft.minutes * SEC_PER_MIN / 2)
         val second = DemoProfiles.apps.first { it.packageName != first.packageName }
         return listOf(
-            AppSegment(first.packageName, first.surface, p.start, split),
-            AppSegment(second.packageName, second.surface, split, p.end),
+            AppSegment(first.packageName, p.start, split),
+            AppSegment(second.packageName, split, p.end),
         )
     }
 
@@ -204,7 +203,7 @@ object DemoScenario {
             DemoSessionPlan(
                 ShortformSession(
                     id = 0, start = start, end = end,
-                    segments = listOf(AppSegment(app.packageName, app.surface, start, end)),
+                    segments = listOf(AppSegment(app.packageName, start, end)),
                     context = t.slot, contextConfidence = Confidence.HIGH, contextConfirmed = false,
                     entry = t.entry,
                     exit = if (stopped) {
@@ -214,7 +213,7 @@ object DemoScenario {
                             AppKind.MESSENGER,
                         )
                     },
-                    interaction = null, maxFrictionLevel = if (nudges.isEmpty()) 0 else 1,
+                    maxFrictionLevel = if (nudges.isEmpty()) 0 else 1,
                     extensions = nudges.count { it.response == NudgeResponse.EXTEND },
                     stoppedByNudge = stopped, checkIn = null, source = DataSource.DEMO,
                 ),

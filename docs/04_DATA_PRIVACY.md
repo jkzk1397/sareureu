@@ -5,7 +5,7 @@
 ## 1. 원칙
 1. **원시 기록은 기기 밖으로 나가지 않는다.** 클라우드에는 동의한 합계와 친구 기능에 필요한 최소 정보만.
 2. **최소 수집.** 분석에 쓰지 않는 항목은 묻지도 저장하지도 않는다(생년월일·성별·학교명·실명·위치 좌표 X).
-3. **화면 내용은 읽어도 남기지 않는다.** 정밀 모드의 접근성은 판단(참/거짓)과 횟수만 저장.
+3. **화면 내용은 읽지 않는다.** 감지는 어느 앱이 언제 앞에 있었는지(사용 기록)만 쓴다.
 4. **언제든 내보내고 지운다.** 설정 > 개인정보 > 내보내기(JSON) / 모든 기록 삭제(로컬 + 원격).
 5. **동의는 기능별로, 앱 안에서, 거절해도 앱이 돈다.**
 
@@ -41,11 +41,9 @@ data class ShortformSession(
   val segments: List<AppSegment>,                                       // 숏폼 앱끼리 60초 이내 전환은 한 세션
   val context: ContextSlot, val contextConfidence: Confidence, val contextConfirmed: Boolean,
   val entry: EntryPoint, val exit: ExitPoint?,
-  val interaction: InteractionStats?,                                   // 정밀 모드에서만
   val maxFrictionLevel: Int, val extensions: Int, val stoppedByNudge: Boolean,
   val checkIn: Mood?, val source: DataSource,                           // REAL / DEMO
 )
-data class InteractionStats(val swipes: Int, val medianSwipeIntervalSec: Double, val likes: Int, val otherClicks: Int)
 
 enum class NudgeResponse { STOP, EXTEND, SNOOZE_TODAY, DISMISSED, IGNORED }
 data class NudgeEvent(val sessionId: Long, val at: Instant, val level: Int, val copyId: String?, val response: NudgeResponse, val reasonChip: String?)
@@ -95,7 +93,6 @@ enum class MeltStage { NONE, SOFT, PUDDLE, MELTED }                       // 0~3
 |---|---|---|---|---|---|---|
 | 앱 전환 원시 이벤트 | UsageStatsManager | 세션 만들기 | Room `raw_events` | 7일 | ✕ | ✕ |
 | 숏폼 세션 | 계산 | 통계·분석 | Room `sessions` | 90일(설정 변경 가능) | 요약만 | ✕ |
-| 정밀 모드 판단·횟수 | 접근성 | 숏폼 화면 판별, 넘김 횟수 | `sessions.interaction` | 90일 | 요약만 | ✕ |
 | 개입 기록 | 앱 | 단계·응답 | Room `nudge_events` | 90일 | 요약만 | ✕ |
 | 오늘의 알림 단계 상태 | 앱 | 감지를 껐다 켜거나 앱이 종료돼도 단계·연장 횟수·오늘은 그만을 잇기 | DataStore `monitoring`(시각·숫자만) | 새벽 4시까지 | ✕ | ✕ |
 | 감지를 꺼 둔 구간 | 앱(끄기·켜기 누른 시각) | 기록된 비율·연속 일수에서 끈 시간 빼기 | DataStore `settings` | 120일 | ✕ | ✕ |
@@ -121,12 +118,10 @@ enum class MeltStage { NONE, SOFT, PUDDLE, MELTED }                       // 0~3
 | 사용 기록 접근(`PACKAGE_USAGE_STATS`) | 설정 화면으로 보내기 전 고지 화면 | 시연 모드 안내, 기능 제한 |
 | 알림(`POST_NOTIFICATIONS`, 13+) | 메시지 알림·예약 알림 | 오버레이만 사용 |
 | 다른 앱 위에 표시(`SYSTEM_ALERT_WINDOW`) | 플로팅 캐릭터·카드 | 알림으로 대체 |
-| 정밀 모드(접근성, 선택) | **별도 화면**의 눈에 띄는 고지 + 직접 동의 버튼. 읽는 것 / 저장하는 것 / 하지 않는 것(다른 앱 조작·글자 저장 안 함) | 앱 단위 측정 |
 | AI 사용 방식 | 클라우드 / 기기 안(지원 기기) / 사용 안 함. 클라우드 선택 시 보내는 항목 표 | 모의 AI(규칙 기반) |
 | 친구·랭킹 | 일별 합계 공유 동의, 공유 항목 미리보기 | 혼자 쓰기 |
 | 또래 비교 참여 | 연령대·신분 + 일별 합계 익명 집계 동의 | 공개 통계로만 비교 |
 
-- 접근성 고지는 앱 설명이나 개인정보처리방침에만 두면 안 되고, **앱 안 일반 흐름에서 별도로** 보여 줘야 한다(Play 정책, `02_RESEARCH.md` 참고).
 - 동의 기록(항목, 버전, 시각)을 DataStore에 남기고, 고지 문구가 바뀌면 다시 묻는다.
 
 ## 5. 클라우드로 보내는 AI 입력(예시)

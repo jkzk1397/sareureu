@@ -39,10 +39,7 @@ sealed interface ExitPoint {
 }
 
 /** 한 세션 안의 앱별 구간. */
-data class AppSegment(val packageName: String, val surface: Surface, val start: Instant, val end: Instant)
-
-/** 넘김·클릭 통계(정밀 모드에서만). */
-data class InteractionStats(val swipes: Int, val medianSwipeIntervalSec: Double, val likes: Int, val otherClicks: Int)
+data class AppSegment(val packageName: String, val start: Instant, val end: Instant)
 
 /** 숏폼 세션. 숏폼 앱끼리 60초 이내 전환은 한 세션이다. [end]가 null이면 진행 중. */
 data class ShortformSession(
@@ -55,7 +52,6 @@ data class ShortformSession(
     val contextConfirmed: Boolean,
     val entry: EntryPoint,
     val exit: ExitPoint?,
-    val interaction: InteractionStats?,
     val maxFrictionLevel: Int,
     val extensions: Int,
     val stoppedByNudge: Boolean,

@@ -1,9 +1,12 @@
 package com.capstone.pause.core.database
 
+import androidx.room.AutoMigration
 import androidx.room.Database
+import androidx.room.DeleteColumn
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverter
 import androidx.room.TypeConverters
+import androidx.room.migration.AutoMigrationSpec
 import com.capstone.pause.core.database.dao.AiCallDao
 import com.capstone.pause.core.database.dao.CopyPackDao
 import com.capstone.pause.core.database.dao.FriendDao
@@ -43,11 +46,22 @@ import java.time.Instant
         FriendCacheEntity::class,
         PokeInboxEntity::class,
     ],
-    version = 1,
+    version = 2,
     exportSchema = true,
+    autoMigrations = [AutoMigration(from = 1, to = 2, spec = PauseDatabase.DropUnusedColumns::class)],
 )
 @TypeConverters(PauseConverters::class)
 abstract class PauseDatabase : RoomDatabase() {
+    /** 1 → 2: 쓰지 않는 세션 칸 4개와 구간 칸 1개를 지운다(남은 기록은 그대로). */
+    @DeleteColumn.Entries(
+        DeleteColumn(tableName = "sessions", columnName = "swipes"),
+        DeleteColumn(tableName = "sessions", columnName = "medianSwipeIntervalSec"),
+        DeleteColumn(tableName = "sessions", columnName = "likes"),
+        DeleteColumn(tableName = "sessions", columnName = "otherClicks"),
+        DeleteColumn(tableName = "segments", columnName = "surface"),
+    )
+    class DropUnusedColumns : AutoMigrationSpec
+
     /** 세션. */
     abstract fun sessionDao(): SessionDao
 

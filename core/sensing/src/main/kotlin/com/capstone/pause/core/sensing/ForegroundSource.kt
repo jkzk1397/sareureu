@@ -21,7 +21,7 @@ sealed interface ForegroundEvent {
     data class Unlock(override val at: Instant) : ForegroundEvent
 }
 
-/** 감지 소스 세 가지(사용 기록 / 접근성(P1) / 시연)가 같은 인터페이스를 쓴다(ADR-0004). */
+/** 감지 소스 두 가지(사용 기록 / 시연)가 같은 인터페이스를 쓴다(ADR-0004). */
 interface ForegroundSource {
     /** 이벤트 흐름. 모으는 동안만 감지하고, 모으기를 멈추면 감지도 멈춘다. */
     val events: Flow<ForegroundEvent>

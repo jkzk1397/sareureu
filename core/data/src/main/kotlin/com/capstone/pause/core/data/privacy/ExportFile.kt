@@ -54,7 +54,7 @@ internal data class ExportSettings(
 
 /** 세션 구간. */
 @Serializable
-internal data class ExportSegment(val packageName: String, val surface: String, val start: String, val end: String)
+internal data class ExportSegment(val packageName: String, val start: String, val end: String)
 
 /** 숏폼 세션. */
 @Serializable
@@ -162,7 +162,7 @@ internal object ExportMapper {
                 extensions = e.extensions,
                 stoppedByNudge = e.stoppedByNudge,
                 segments = row.segments.sortedBy { it.start }.map {
-                    ExportSegment(it.packageName, it.surface.name, it.start.toString(), it.end.toString())
+                    ExportSegment(it.packageName, it.start.toString(), it.end.toString())
                 },
             )
         },

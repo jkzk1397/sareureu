@@ -57,7 +57,7 @@ class SharingTest {
         val start = day.atTime(LocalTime.of(21, 0)).atZone(zone).toInstant()
         return ShortformSession(
             0, start, start.plusSeconds(minutes * 60), emptyList(), ContextSlot.OTHER, Confidence.HIGH, false,
-            EntryPoint.Unknown, null, null, 0, 0, false, null, source,
+            EntryPoint.Unknown, null, 0, 0, false, null, source,
         )
     }
 

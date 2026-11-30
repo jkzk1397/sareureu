@@ -119,7 +119,7 @@ class WeekMathTest {
                 ShortformSession(
                     id = 0, start = it, end = it.plusSeconds(minutes * 60), segments = emptyList(),
                     context = ContextSlot.PRE_SLEEP, contextConfidence = MEDIUM, contextConfirmed = false,
-                    entry = EntryPoint.Unknown, exit = null, interaction = null, maxFrictionLevel = 0,
+                    entry = EntryPoint.Unknown, exit = null, maxFrictionLevel = 0,
                     extensions = 0, stoppedByNudge = false, checkIn = null, source = DataSource.DEMO,
                 )
             }
@@ -144,7 +144,7 @@ class WeekMathTest {
                 ShortformSession(
                     id = 0, start = it, end = it.plusSeconds(minutes * 60), segments = emptyList(),
                     context = ContextSlot.PRE_SLEEP, contextConfidence = MEDIUM, contextConfirmed = false,
-                    entry = EntryPoint.Unknown, exit = null, interaction = null, maxFrictionLevel = 0,
+                    entry = EntryPoint.Unknown, exit = null, maxFrictionLevel = 0,
                     extensions = 0, stoppedByNudge = false, checkIn = null, source = DataSource.REAL,
                 )
             }

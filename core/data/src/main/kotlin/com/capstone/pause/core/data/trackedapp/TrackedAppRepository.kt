@@ -13,8 +13,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
 /**
- * 기본 추적 앱(ONE_SHOT 2단계). 이 목록을 `core:sensing` 매니페스트의 `<queries><package/>`와
- * (P1) 접근성 `packageNames`와 같게 유지한다. [TrackedApp.label]은 앱의 고유 이름(데이터)이다.
+ * 기본 추적 앱(ONE_SHOT 2단계). 이 목록을 `core:sensing` 매니페스트의 `<queries><package/>`와 같게 유지한다.
+ * [TrackedApp.label]은 앱의 고유 이름(데이터)이다.
  */
 object TrackedApps {
     /** 기본 7개: 유튜브, 인스타그램, 인스타그램 라이트, 틱톡(한국 스토어·글로벌·Go·Lite). */

@@ -24,7 +24,7 @@ internal fun session(start: String, minutes: Long, slot: ContextSlot = ContextSl
         ShortformSession(
             id = id, start = s, end = s.plusSeconds(minutes * 60), segments = emptyList(),
             context = slot, contextConfidence = Confidence.HIGH, contextConfirmed = false,
-            entry = EntryPoint.Unknown, exit = null, interaction = null, maxFrictionLevel = 0,
+            entry = EntryPoint.Unknown, exit = null, maxFrictionLevel = 0,
             extensions = 0, stoppedByNudge = false, checkIn = null, source = DataSource.DEMO,
         )
     }

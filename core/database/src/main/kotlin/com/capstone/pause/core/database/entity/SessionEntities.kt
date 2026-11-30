@@ -10,7 +10,6 @@ import com.capstone.pause.core.model.Confidence
 import com.capstone.pause.core.model.ContextSlot
 import com.capstone.pause.core.model.DataSource
 import com.capstone.pause.core.model.Mood
-import com.capstone.pause.core.model.Surface
 import java.time.Instant
 
 /** 앱 전환 원시 이벤트(7일 보관). 패키지와 이벤트 종류만, 화면 글자는 없다. */
@@ -23,10 +22,7 @@ data class RawEventEntity(
     val source: DataSource,
 )
 
-/**
- * 숏폼 세션. 진입·이탈은 종류([entryType])와 값([entryValue]: 앱 종류 이름이나 패키지)으로 나눠 저장한다.
- * 정밀 모드 통계는 있을 때만 채운다.
- */
+/** 숏폼 세션. 진입·이탈은 종류([entryType])와 값([entryValue]: 앱 종류 이름이나 패키지)으로 나눠 저장한다. */
 @Entity(tableName = "sessions", indices = [Index("start"), Index("source")])
 data class SessionEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -39,10 +35,6 @@ data class SessionEntity(
     val entryValue: String?,
     val exitType: String?,
     val exitValue: String?,
-    val swipes: Int?,
-    val medianSwipeIntervalSec: Double?,
-    val likes: Int?,
-    val otherClicks: Int?,
     val maxFrictionLevel: Int,
     val extensions: Int,
     val stoppedByNudge: Boolean,
@@ -67,7 +59,6 @@ data class SegmentEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val sessionId: Long,
     val packageName: String,
-    val surface: Surface,
     val start: Instant,
     val end: Instant,
 )

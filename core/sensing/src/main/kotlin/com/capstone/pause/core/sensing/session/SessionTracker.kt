@@ -6,7 +6,6 @@ import com.capstone.pause.core.model.DataSource
 import com.capstone.pause.core.model.EntryPoint
 import com.capstone.pause.core.model.ExitPoint
 import com.capstone.pause.core.model.ShortformSession
-import com.capstone.pause.core.model.Surface
 import com.capstone.pause.core.sensing.ForegroundEvent
 import com.capstone.pause.core.sensing.context.ContextResult
 import com.capstone.pause.core.sensing.path.AppKindLookup
@@ -31,7 +30,6 @@ class SessionTracker(
     private val classify: (start: Instant, firstUnlockToday: LocalDateTime?) -> ContextResult,
     private val zone: ZoneId,
     private val source: DataSource = DataSource.REAL,
-    private val surfaceOf: (String) -> Surface = { Surface.APP_UNKNOWN },
 ) {
     private class Active(
         val start: Instant,
@@ -153,7 +151,7 @@ class SessionTracker(
     private fun closeOpenSegment(a: Active, at: Instant) {
         val pkg = a.openPackage ?: return
         val since = a.openSince ?: return
-        if (at.isAfter(since)) a.segments += AppSegment(pkg, surfaceOf(pkg), since, at)
+        if (at.isAfter(since)) a.segments += AppSegment(pkg, since, at)
         a.openPackage = null
         a.openSince = null
     }
@@ -175,7 +173,6 @@ class SessionTracker(
         contextConfirmed = false,
         entry = a.entry,
         exit = exit,
-        interaction = null,
         maxFrictionLevel = 0,
         extensions = 0,
         stoppedByNudge = exit == ExitPoint.AfterNudgeStop,
@@ -190,7 +187,7 @@ class SessionTracker(
         live.value = if (a == null || pkg == null || since == null) {
             null
         } else {
-            val open = AppSegment(pkg, surfaceOf(pkg), since, maxOf(since, now))
+            val open = AppSegment(pkg, since, maxOf(since, now))
             build(a, end = null, exit = null).copy(segments = a.segments + open)
         }
         current.value = when {

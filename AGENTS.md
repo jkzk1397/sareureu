@@ -35,8 +35,8 @@
 1. **범위 밖 파일을 고치지 않는다.** 이슈에 적힌 모듈·파일만. 다른 곳이 필요하면 멈추고 PR 설명의 "범위 밖 요청"에 적는다.
 2. **계약은 계약 PR로만 바꾼다.** 계약 = `core:model`의 타입, 각 모듈의 public interface, Room 스키마, 프롬프트 출력 스키마, 내비 경로, 디자인 토큰, 9절 용어집. 브랜치 `contract/…`, 라벨 `contract`, 담당 역할 승인 필수.
 3. **숫자는 코드가 센다. AI는 문장만 쓴다.** 통계·순위·감소율은 `core:insights`가 계산한다. LLM 문장에 근거 없는 숫자가 들어가면 검증기가 막는다.
-4. **AI는 행동을 정하지 않는다.** 다른 앱을 닫거나 누르거나 조작하지 않는다(Google Play 접근성 API 정책). 언제 개입할지는 고정 규칙 엔진(`core:intervention`)이 정하고, AI는 미리 만들어 둔 문구 후보만 준다. `core:intervention`은 `core:ai`에 의존할 수 없다.
-5. **화면의 글자·영상 제목·메시지 내용은 저장하지 않는다.** 접근성은 "지금 숏폼 화면인가"(참/거짓)와 스크롤·클릭 이벤트 **개수**만 쓴다.
+4. **AI는 행동을 정하지 않는다.** 다른 앱을 닫거나 누르거나 조작하지 않는다(Google Play 정책). 언제 개입할지는 고정 규칙 엔진(`core:intervention`)이 정하고, AI는 미리 만들어 둔 문구 후보만 준다. `core:intervention`은 `core:ai`에 의존할 수 없다.
+5. **화면의 글자·영상 제목·메시지 내용은 저장하지 않는다.** 감지는 사용 기록(어느 앱이 언제 앞에 있었나)만 쓴다.
 6. **다른 앱이나 브랜드를 흉내 내지 않는다.** 카카오톡 등 타사의 이름·로고·화면을 쓰지 않는다. 메신저 느낌은 `NotificationCompat.MessagingStyle`과 우리 캐릭터로 낸다.
 7. **의존성 추가·버전 변경 금지.** `gradle/libs.versions.toml`은 리드만 고친다. 필요하면 이슈로 요청한다.
 8. **하드코딩 금지.** 화면 문구는 그 모듈의 `res/values/strings.xml`(한국어), 색·글꼴·간격·모양은 `core:designsystem` 토큰, 현재 시각은 주입한 `Clock`, 앱 이름은 `R.string.app_name`, 캐릭터 이름은 `R.string.buddy_name`.
@@ -56,7 +56,7 @@
 | `core:common` | R1 | Clock, 디스패처, Result, 로그 인터페이스 (순수 JVM) | model |
 | `core:database` | R2 | Room DB, DAO, 마이그레이션 | model, common |
 | `core:data` | R2 | 저장소 인터페이스와 구현, DataStore(설정·프로필), 기본 문구 팩·전략 자산, `DemoController` 인터페이스 | database, insights, model, common |
-| `core:sensing` | R2 | 사용 기록 수집, 세션 만들기, 맥락·경로 분류, 접근성 감지, 시연 이벤트 | data, model, common |
+| `core:sensing` | R2 | 사용 기록 수집, 세션 만들기, 맥락·경로 분류, 시연 이벤트 | data, model, common |
 | `core:insights` | R4 | 순수 계산: 집계, 맥락·경로 분석, 위험 시간대, 기준선·감소율, 유형, 또래 비교 | model, common (안드로이드 의존 금지) |
 | `core:intervention` | R3 | 포그라운드 서비스, 개입 규칙 엔진, 플로팅 캐릭터·카드 오버레이, 알림·예약 알림, `DemoController` 구현·`NudgePreviewActivity` | sensing, data, designsystem, model, common (**ai 금지**) |
 | `core:ai-engine` | R4 | **순수 JVM**: 프롬프트 레지스트리(리소스), 출력 스키마, 검증기, 안전 필터, 모의·REST 클라이언트, 코치 도구 루프, 평가 하네스 | insights, model, common |
@@ -134,7 +134,6 @@
 | 르르 표정 / 녹은 정도 | `BuddyExpression` (NEUTRAL, WATCHING, CALLING, WORRIED, CHEER, SLEEPY) / `MeltStage` (NONE, SOFT, PUDDLE, MELTED = 0~3) |
 | 예약 알림 / 위험 시간대 미리 알림 | `ScheduledReminder` / `RiskWindow`, `PredictiveNudge` |
 | 한 탭 체크인 (어땠어?) | `CheckIn` (`Mood.GOOD / MEH / BAD`) |
-| 넘김·클릭 통계 | `InteractionStats` |
 | 대처 전략 카드 / 만약~하면 계획 | `StrategyCard` / `IfThenPlan` |
 | 주간 리포트 / 숏폼 유형 | `WeeklyReport` / `ViewerType` |
 | 관찰(코드가 센 것) / 추측(AI) | `Observation` / `Hypothesis` |

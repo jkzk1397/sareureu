@@ -13,7 +13,6 @@ import com.capstone.pause.core.model.Confidence
 import com.capstone.pause.core.model.ContextSlot
 import com.capstone.pause.core.model.DataSource
 import com.capstone.pause.core.model.NudgeResponse
-import com.capstone.pause.core.model.Surface
 import java.time.Instant
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -38,12 +37,11 @@ class ExportMapperTest {
                     id = 7, start = t0, end = t0.plusSeconds(600), context = ContextSlot.PRE_SLEEP,
                     contextConfidence = Confidence.HIGH, contextConfirmed = false,
                     entryType = "FROM_APP", entryValue = "MESSENGER", exitType = "SCREEN_OFF", exitValue = null,
-                    swipes = null, medianSwipeIntervalSec = null, likes = null, otherClicks = null,
                     maxFrictionLevel = 2, extensions = 1, stoppedByNudge = true, checkIn = null,
                     source = DataSource.REAL,
                 ),
                 segments = listOf(
-                    SegmentEntity(1, 7, "com.google.android.youtube", Surface.APP_UNKNOWN, t0, t0.plusSeconds(600)),
+                    SegmentEntity(1, 7, "com.google.android.youtube", t0, t0.plusSeconds(600)),
                 ),
             ),
         ),
