@@ -59,6 +59,8 @@ object TextRules {
             out += "$field: 한글 수사로 쓴 시간"
         }
         BannedWords.find(text)?.let { out += "$field: 금지 표현 '$it'" }
+        StyleRules.brandName(body)?.let { out += "$field: 다른 회사 이름 '$it'(메신저·SNS처럼 종류로)" }
+        StyleRules.politeWord(body)?.let { out += "$field: 존댓말 '$it'(반말로)" }
         if (emojiCount(text) > maxEmoji) out += "$field: 이모지 ${maxEmoji}개 초과"
         return out
     }

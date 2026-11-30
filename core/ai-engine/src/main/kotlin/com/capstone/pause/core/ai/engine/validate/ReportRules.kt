@@ -11,6 +11,8 @@ package com.capstone.pause.core.ai.engine.validate
  * - `{topContextMin}`(가장 긴 맥락의 이번 주 합계)을 `{topContext}` 없이 쓰기: "잠들기 전 {topContextMin}"인데 1위는 '기타'
  * - 그 합계를 하루나 밤마다의 양처럼 쓰기: "밤마다 {topContextMin}을 꽉 채우는"
  * - `{avgMin}`(하루 전체 평균)을 '하루'나 '평균' 없이 쓰기: "이동할 때도 {avgMin} 속에서"
+ *
+ * 2026-12-01 실제 Gemini(시연): `{reduction}`(시작할 때 = 기준선 대비 감소율)을 지난주 대비처럼 쓰기: "지난주보다 {reduction}만큼"
  */
 object ReportRules {
     // {buddy} 바로 뒤(조사 하나까지)에 폰에 하는 동작이 오면 폰 취급이다. "{buddy}와 함께", "{buddy}가 신호를 줄게"는 괜찮다.
@@ -28,6 +30,10 @@ object ReportRules {
     private val topContext = Regex("\\{topContext\\}")
     private val topContextMin = Regex("\\{topContextMin\\}")
     private val avgMin = Regex("\\{avgMin\\}")
+    private val reduction = Regex("\\{reduction\\}")
+
+    // 감소율은 기준선(처음 기록한 주) 대비라 화면도 "시작할 때보다"라고 쓴다. 다른 기간과 비교하는 말이면 틀린 사실이 된다.
+    private val otherPeriod = Regex("지난\\s*주|저번\\s*주|전주|어제|지난\\s*달|저번\\s*달")
 
     // 이번 주 합계를 하루·밤·매번 단위로 읽게 하는 말. "하루 평균"은 {avgMin}을 설명하는 말이라 넘어간다.
     // '때마다'는 "누를 때마다 {topContextMin}", "볼 때마다 {topContextMin}"처럼 한 주 합계를 한 번의 양으로 읽게 한다.
@@ -63,6 +69,9 @@ object ReportRules {
         }
         if (avgMin.containsMatchIn(text) && !daily.containsMatchIn(text)) {
             out += "$field: {avgMin}을 '하루 평균' 없이 씀"
+        }
+        if (reduction.containsMatchIn(text)) {
+            otherPeriod.find(text)?.let { out += "$field: {reduction}은 시작할 때보다 줄어든 비율인데 '${it.value}'와 비교함" }
         }
         return out
     }

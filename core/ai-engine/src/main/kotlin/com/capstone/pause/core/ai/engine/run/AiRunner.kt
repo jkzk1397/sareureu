@@ -11,6 +11,7 @@ import com.capstone.pause.core.ai.engine.schema.AiJson
 import com.capstone.pause.core.ai.engine.schema.ContextCheckInput
 import com.capstone.pause.core.ai.engine.schema.ContextCheckOut
 import com.capstone.pause.core.ai.engine.schema.CopyPackInput
+import com.capstone.pause.core.ai.engine.schema.CopyPackRepair
 import com.capstone.pause.core.ai.engine.schema.PokeDraftInput
 import com.capstone.pause.core.ai.engine.schema.PokeDraftOut
 import com.capstone.pause.core.ai.engine.schema.ProfileSummary
@@ -79,7 +80,14 @@ class AiRunner(
     /** 다음 주 문구 팩. 실패한 줄만 기본 팩으로 채운다. */
     suspend fun copyPack(client: LlmClient, input: CopyPackInput): AiOutcome<CopyPack> {
         val vars = common(input.profile) + mapOf("top_contexts" to input.topContexts.joinToString(",") { it.name })
-        return run(client, AiFeature.COPY_PACK, input, vars, CopyPack.serializer()) { copyValidator.validate(it) }
+        return run(
+            client,
+            AiFeature.COPY_PACK,
+            input,
+            vars,
+            CopyPack.serializer(),
+            repair = { CopyPackRepair.repair(it, input.profile.tone) },
+        ) { copyValidator.validate(it) }
     }
 
     /** 맥락 확인 질문. */
@@ -125,6 +133,7 @@ class AiRunner(
         input: AiInput,
         vars: Map<String, String>,
         serializer: KSerializer<T>,
+        repair: (String) -> String = { it },
         validate: (T) -> Validation<T>,
     ): AiOutcome<T> {
         val template = registry.current(feature)
@@ -143,8 +152,9 @@ class AiRunner(
 
                 is LlmResult.Success -> {
                     tokens += res.tokens ?: 0
-                    val parsed = runCatching { AiJson.decodeFromString(serializer, stripFence(res.text)) }.getOrNull()
-                        ?: return null to "스키마: JSON을 읽을 수 없음"
+                    val decoded = runCatching { AiJson.decodeFromString(serializer, repair(stripFence(res.text))) }
+                    val parsed = decoded.getOrNull()
+                        ?: return null to parseFailure(decoded.exceptionOrNull())
                     when (val v = validate(parsed)) {
                         is Validation.Valid -> v.value to null
                         is Validation.Invalid -> null to v.reasons.joinToString("; ")
@@ -211,6 +221,15 @@ class AiRunner(
     private fun retryNote(reasons: List<String>) =
         "<validator_errors>${reasons.joinToString("; ")}</validator_errors>\n위 규칙 위반을 고쳐 JSON만 다시 써 줘."
 
+    /**
+     * 읽지 못한 이유 첫 줄(빠진 필드·틀린 자리)을 붙인다. 감사 로그에서 원인을 보고, 재시도 프롬프트로 모델이 고칠 수 있게 한다.
+     * 메시지에는 모델 출력 일부만 들어 있고 사용 기록은 없다.
+     */
+    private fun parseFailure(e: Throwable?): String {
+        val detail = e?.message?.lineSequence()?.firstOrNull()?.trim()?.take(PARSE_DETAIL_CHARS).orEmpty()
+        return if (detail.isEmpty()) PARSE_FAILED else "$PARSE_FAILED ($detail)"
+    }
+
     private fun stripFence(text: String) =
         text.trim().removePrefix("```json").removePrefix("```").removeSuffix("```").trim()
 
@@ -218,5 +237,7 @@ class AiRunner(
         const val MAX_ATTEMPTS = 2
         const val TIMEOUT_MS = 20_000L
         const val NANOS_PER_MS = 1_000_000L
+        const val PARSE_FAILED = "스키마: JSON을 읽을 수 없음"
+        const val PARSE_DETAIL_CHARS = 160
     }
 }

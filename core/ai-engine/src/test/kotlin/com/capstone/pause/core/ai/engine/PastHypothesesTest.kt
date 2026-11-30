@@ -51,7 +51,7 @@ class PastHypothesesTest {
     @Test
     fun currentWeeklyPromptCarriesFeedbackRules() {
         val prompt = PromptRegistry().current(AiFeature.WEEKLY_REPORT)
-        assertEquals(6, prompt.version)
+        assertTrue(prompt.version >= 6, "v6에서 넣은 규칙이 이후 버전에도 있어야 한다")
         assertTrue("NO라고 답한 추측은 되풀이하지 않는다" in prompt.body)
         assertTrue("YES라고 답한 추측은 이어 간다" in prompt.body)
     }
