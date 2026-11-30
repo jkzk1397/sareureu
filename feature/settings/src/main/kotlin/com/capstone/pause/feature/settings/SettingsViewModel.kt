@@ -32,6 +32,8 @@ import kotlinx.coroutines.launch
 data class SettingsUiState(
     val demoMode: Boolean = false,
     val demoPattern: DemoPattern = DemoPattern.NIGHT_OWL,
+    /** 발표용 시각 고정(밤 11시 30분). */
+    val demoPinnedTime: Boolean = false,
     val seeding: Boolean = false,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val showMelt: Boolean = true,
@@ -54,6 +56,9 @@ sealed interface SettingsAction {
 
     /** 시연 패턴 고르기(시연 중이면 다시 넣는다). */
     data class SetDemoPattern(val pattern: DemoPattern) : SettingsAction
+
+    /** 발표용 시각 고정 켜기·끄기. */
+    data class SetDemoPinnedTime(val enabled: Boolean) : SettingsAction
 
     /** "2주치 가상 기록 넣기". */
     data object ReseedDemo : SettingsAction
@@ -123,6 +128,7 @@ class SettingsViewModel @Inject constructor(
             reminders = reminders,
             demoMode = s.demoMode,
             demoPattern = s.demoPattern,
+            demoPinnedTime = s.demoPinnedTime,
             seeding = busy,
             themeMode = s.themeMode,
             showMelt = s.showMelt,
@@ -144,6 +150,8 @@ class SettingsViewModel @Inject constructor(
                     settingsRepository.setDemoPattern(action.pattern)
                     if (settingsRepository.settings.first().demoMode) seed(action.pattern)
                 }
+
+                is SettingsAction.SetDemoPinnedTime -> settingsRepository.setDemoPinnedTime(action.enabled)
 
                 SettingsAction.ReseedDemo -> seed(settingsRepository.settings.first().demoPattern)
 

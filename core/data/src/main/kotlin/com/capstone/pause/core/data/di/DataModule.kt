@@ -11,6 +11,7 @@ import com.capstone.pause.core.common.AppLog
 import com.capstone.pause.core.common.ApplicationScope
 import com.capstone.pause.core.common.Dispatcher
 import com.capstone.pause.core.common.PauseDispatchers
+import com.capstone.pause.core.common.ShiftableClock
 import com.capstone.pause.core.data.insight.DefaultInsightRepository
 import com.capstone.pause.core.data.insight.InsightRepository
 import com.capstone.pause.core.data.monitoring.DataStoreMonitoringGapRepository
@@ -32,6 +33,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import java.time.Clock
 import javax.inject.Qualifier
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineDispatcher
@@ -52,9 +54,14 @@ annotation class ProfileStore
 @Module
 @InstallIn(SingletonComponent::class)
 internal object DataProvidesModule {
+    /** 실제 시계. 시연 모드의 발표용 시각 고정일 때만 시연 숏폼 동안 옮겨진다(`DemoController`). */
     @Provides
     @Singleton
-    fun appClock(): AppClock = AppClock.system()
+    fun shiftableClock(): ShiftableClock = ShiftableClock(Clock.systemDefaultZone())
+
+    @Provides
+    @Singleton
+    fun appClock(clock: ShiftableClock): AppClock = AppClock(clock)
 
     @Provides
     @Dispatcher(PauseDispatchers.IO)

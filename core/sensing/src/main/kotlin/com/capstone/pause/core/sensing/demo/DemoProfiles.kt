@@ -5,25 +5,14 @@ import com.capstone.pause.core.model.AppKind
 import com.capstone.pause.core.model.ContextSlot
 import com.capstone.pause.core.model.EntryPoint
 import com.capstone.pause.core.model.ExitPoint
-import com.capstone.pause.core.model.NudgeResponse
 import kotlin.random.Random
 
 /** 시연용 숏폼 앱. */
 internal data class DemoApp(val packageName: String, val weight: Int)
 
-/** 오늘(지금까지) 세션 하나. */
-internal data class TodaySession(
-    val slot: ContextSlot,
-    val hour: Int,
-    val minute: Int,
-    val minutes: Long,
-    val entry: EntryPoint,
-    val appIndex: Int,
-    val nudge: NudgeResponse? = null,
-)
-
 /**
  * 패턴 하나의 재료. [lengths]는 리포트 주의 맥락별 세션 길이(분), [dayTargets]는 오늘-7 ~ 오늘-1의 하루 목표.
+ * 오늘 기록은 넣지 않는다(가상 기록을 넣은 직후 오늘 본 시간은 0분, 시연 숏폼으로 쌓는다).
  * 진입·이탈은 비율대로 개수를 만든다(가장 큰 나머지 방식).
  */
 internal data class DemoProfile(
@@ -33,7 +22,6 @@ internal data class DemoProfile(
     val stops: Int,
     val entryWeights: List<Pair<EntryPoint, Int>>,
     val exitWeights: List<Pair<ExitPoint, Int>>,
-    val today: List<TodaySession>,
     val forcedFirstDay: Int = 0,
 ) {
     private val sessionCount: Int get() = lengths.values.sumOf { it.size }
@@ -88,16 +76,6 @@ internal object DemoProfiles {
 
     private val messenger = EntryPoint.FromApp(AppKind.MESSENGER)
 
-    /** 목업 01(화요일 밤 9:40, 오늘 72분: 이동 22·수업 9·식사 15·쉬는 시간 26, 알림 3번 중 2번 멈춤). */
-    private val todayDefault = listOf(
-        TodaySession(ContextSlot.COMMUTE, 8, 5, 14, EntryPoint.Unlock, 0, NudgeResponse.STOP),
-        TodaySession(ContextSlot.CLASS_WORK, 10, 40, 9, messenger, 1),
-        TodaySession(ContextSlot.MEAL, 12, 35, 15, EntryPoint.Home, 0, NudgeResponse.EXTEND),
-        TodaySession(ContextSlot.BREAK, 15, 10, 18, messenger, 2, NudgeResponse.STOP),
-        TodaySession(ContextSlot.COMMUTE, 18, 20, 8, EntryPoint.Unlock, 0),
-        TodaySession(ContextSlot.BREAK, 20, 15, 8, EntryPoint.FromShortform("com.instagram.android"), 1),
-    )
-
     private val nightOwl = DemoProfile(
         lengths = mapOf(
             ContextSlot.WAKE_UP to listOf(10, 4),
@@ -124,7 +102,6 @@ internal object DemoProfiles {
             ExitPoint.Home to 11,
             ExitPoint.ToApp(AppKind.OTHER) to 4,
         ),
-        today = todayDefault,
     )
 
     private val commuter = DemoProfile(
@@ -147,7 +124,6 @@ internal object DemoProfiles {
             EntryPoint.Unknown to 10,
         ),
         exitWeights = listOf(ExitPoint.ScreenOff to 45, ExitPoint.Home to 25, ExitPoint.ToApp(AppKind.MESSENGER) to 30),
-        today = todayDefault,
     )
 
     private val domino = DemoProfile(
@@ -174,7 +150,6 @@ internal object DemoProfiles {
             ExitPoint.ScreenOff to 30,
             ExitPoint.Home to 25,
         ),
-        today = todayDefault,
     )
 
     /** 패턴의 재료. */

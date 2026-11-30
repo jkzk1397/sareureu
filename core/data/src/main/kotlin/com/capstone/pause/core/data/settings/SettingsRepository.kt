@@ -50,6 +50,8 @@ object DefaultThresholds {
 data class AppSettings(
     val demoMode: Boolean = false,
     val demoPattern: DemoPattern = DemoPattern.NIGHT_OWL,
+    /** 발표용 시각 고정: 시연 숏폼을 오늘 밤 11시 30분으로 시작한다(시연 모드에서만). */
+    val demoPinnedTime: Boolean = false,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val showMelt: Boolean = true,
     val aiMode: AiMode = AiMode.OFF,
@@ -69,6 +71,9 @@ interface SettingsRepository {
 
     /** 시연 패턴 고르기. */
     suspend fun setDemoPattern(pattern: DemoPattern)
+
+    /** 발표용 시각 고정 켜기·끄기. */
+    suspend fun setDemoPinnedTime(enabled: Boolean)
 
     /** 테마 바꾸기. */
     suspend fun setThemeMode(mode: ThemeMode)

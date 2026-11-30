@@ -2,7 +2,6 @@ package com.capstone.pause.core.sensing.demo
 
 import com.capstone.pause.core.common.DayBoundary
 import com.capstone.pause.core.data.demo.DemoPattern
-import com.capstone.pause.core.model.AppKind
 import com.capstone.pause.core.model.AppSegment
 import com.capstone.pause.core.model.Confidence
 import com.capstone.pause.core.model.ContextSlot
@@ -22,7 +21,8 @@ data class DemoSessionPlan(val session: ShortformSession, val nudges: List<Nudge
 
 /**
  * 고정 시드 시연 시나리오. 같은 패턴·같은 오늘 날짜면 항상 같은 결과(결정성 테스트).
- * 날짜 구성: 기준선 주(오늘-14 ~ 오늘-8) + 리포트 주(오늘-7 ~ 오늘-1) + 오늘(지금 시각까지).
+ * 날짜 구성: 기준선 주(오늘-13 ~ 오늘-7, 7일) + 리포트 주(오늘-6 ~ 오늘, 리포트·AI 분석의 '최근 7일'과 같다).
+ * 리포트 주의 기록은 오늘-6 ~ 오늘-1(6일)에 넣고 오늘은 비워 둔다: 가상 기록을 넣은 직후 오늘은 0분이다.
  * NIGHT_OWL 리포트 주는 목업 05와 같다: 58세션, 672분(하루 96분), 맥락별 합계, 개입 14번 중 6번 멈춤.
  */
 object DemoScenario {
@@ -36,10 +36,18 @@ object DemoScenario {
     fun generate(pattern: DemoPattern, today: LocalDate, zone: ZoneId, now: Instant): List<DemoSessionPlan> {
         val random = Random(SEED + pattern.ordinal)
         val profile = DemoProfiles.of(pattern)
-        val week = buildWeek(profile, today, zone, random, firstDayOffset = 7, scale = 1.0)
-        val baseline = buildWeek(profile, today, zone, random, firstDayOffset = 14, scale = profile.baselineScale)
-        val todayPlans = buildToday(profile, today, zone, now)
-        return (baseline + week + todayPlans).sortedBy { it.session.start }
+        val week =
+            buildWeek(profile, today, zone, random, firstDayOffset = REPORT_DAYS, days = REPORT_DAYS, scale = 1.0)
+        val baseline = buildWeek(
+            profile,
+            today,
+            zone,
+            random,
+            firstDayOffset = REPORT_DAYS + WEEK_DAYS,
+            days = WEEK_DAYS,
+            scale = profile.baselineScale,
+        )
+        return (baseline + week).filter { !it.session.start.isAfter(now) }.sortedBy { it.session.start }
     }
 
     private fun buildWeek(
@@ -48,10 +56,11 @@ object DemoScenario {
         zone: ZoneId,
         random: Random,
         firstDayOffset: Int,
+        days: Int,
         scale: Double,
     ): List<DemoSessionPlan> {
         val lengths = scaledLengths(profile, scale)
-        val targets = profile.dayTargets.map { Math.round(it * scale).toInt() }
+        val targets = profile.dayTargets.take(days).map { Math.round(it * scale).toInt() }
         val assigned = assignDays(lengths, targets, profile.forcedFirstDay)
         val drafts = assigned.mapIndexed { index, (slot, minutes, day) ->
             Draft(index, slot, minutes, today.minusDays((firstDayOffset - day).toLong()))
@@ -70,7 +79,7 @@ object DemoScenario {
             scaled.map { slot to it }
         }
 
-    /** 큰 세션부터 '목표까지 가장 많이 남은 날'에 넣는다. 첫 세션은 [forcedDay](오늘과 같은 요일)에. */
+    /** 큰 세션부터 '목표까지 가장 많이 남은 날'에 넣는다. 첫 세션은 [forcedDay](그 주의 첫날)에. */
     private fun assignDays(
         lengths: List<Pair<ContextSlot, Int>>,
         targets: List<Int>,
@@ -190,37 +199,9 @@ object DemoScenario {
         )
     }
 
-    private fun buildToday(profile: DemoProfile, today: LocalDate, zone: ZoneId, now: Instant): List<DemoSessionPlan> =
-        profile.today.mapNotNull { t ->
-            val start = today.atTime(t.hour, t.minute).atZone(zone).toInstant()
-            if (!start.isBefore(now)) return@mapNotNull null
-            val end = minOf(start.plusSeconds(t.minutes * SEC_PER_MIN), now)
-            val nudges = t.nudge?.let { response ->
-                listOf(NudgeEvent(0, start.plusSeconds((t.minutes - 1) * SEC_PER_MIN), 1, "demo_l1", response, null))
-            }.orEmpty().filter { !it.at.isAfter(now) }
-            val app = DemoProfiles.apps[t.appIndex]
-            val stopped = nudges.any { it.response == NudgeResponse.STOP }
-            DemoSessionPlan(
-                ShortformSession(
-                    id = 0, start = start, end = end,
-                    segments = listOf(AppSegment(app.packageName, start, end)),
-                    context = t.slot, contextConfidence = Confidence.HIGH, contextConfirmed = false,
-                    entry = t.entry,
-                    exit = if (stopped) {
-                        ExitPoint.AfterNudgeStop
-                    } else {
-                        ExitPoint.ToApp(
-                            AppKind.MESSENGER,
-                        )
-                    },
-                    maxFrictionLevel = if (nudges.isEmpty()) 0 else 1,
-                    extensions = nudges.count { it.response == NudgeResponse.EXTEND },
-                    stoppedByNudge = stopped, checkIn = null, source = DataSource.DEMO,
-                ),
-                nudges,
-            )
-        }
-
+    /** 리포트 주에서 기록을 넣는 날 수(오늘-6 ~ 오늘-1). */
+    private const val REPORT_DAYS = 6
+    private const val WEEK_DAYS = 7
     private const val TIE_BREAK = 0.001
     private const val SEC_PER_MIN = 60L
     private const val MAX_JITTER_SEC = 600L

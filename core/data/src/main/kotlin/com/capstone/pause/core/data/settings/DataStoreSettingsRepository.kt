@@ -24,6 +24,7 @@ internal class DataStoreSettingsRepository @Inject constructor(
         AppSettings(
             demoMode = prefs[DEMO_MODE] ?: false,
             demoPattern = enumOr(prefs[DEMO_PATTERN], DemoPattern.NIGHT_OWL),
+            demoPinnedTime = prefs[DEMO_PINNED_TIME] ?: false,
             themeMode = enumOr(prefs[THEME], ThemeMode.SYSTEM),
             showMelt = prefs[SHOW_MELT] ?: true,
             aiMode = enumOr(prefs[AI_MODE], AiMode.OFF),
@@ -39,6 +40,10 @@ internal class DataStoreSettingsRepository @Inject constructor(
 
     override suspend fun setDemoPattern(pattern: DemoPattern) {
         store.edit { it[DEMO_PATTERN] = pattern.name }
+    }
+
+    override suspend fun setDemoPinnedTime(enabled: Boolean) {
+        store.edit { it[DEMO_PINNED_TIME] = enabled }
     }
 
     override suspend fun setThemeMode(mode: ThemeMode) {
@@ -77,6 +82,7 @@ internal class DataStoreSettingsRepository @Inject constructor(
     private companion object {
         val DEMO_MODE = booleanPreferencesKey("demo_mode")
         val DEMO_PATTERN = stringPreferencesKey("demo_pattern")
+        val DEMO_PINNED_TIME = booleanPreferencesKey("demo_pinned_time")
         val THEME = stringPreferencesKey("theme_mode")
         val SHOW_MELT = booleanPreferencesKey("show_melt")
         val AI_MODE = stringPreferencesKey("ai_mode")

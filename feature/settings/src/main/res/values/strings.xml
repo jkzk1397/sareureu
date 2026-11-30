@@ -165,4 +165,6 @@
   <string name="settings_monitoring_off_confirm_yes">그래도 끌래</string>
   <string name="settings_monitoring_off_confirm_no">계속 켜 둘게</string>
   <string name="settings_deleting_remote">친구 서버 기록 지우는 중이야. 인터넷이 연결되면 끝까지 지울게.</string>
+  <string name="settings_demo_pinned_time">발표용 시각 고정 (밤 11시 30분)</string>
+  <string name="settings_demo_pinned_time_desc">시연 숏폼을 오늘 밤 11시 30분에 본 것으로 시작해. 취침을 밤 11시~12시 30분으로 정했으면 자기 전으로 잡혀</string>
 </resources>
