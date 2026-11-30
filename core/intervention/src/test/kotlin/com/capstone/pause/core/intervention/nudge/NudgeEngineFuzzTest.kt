@@ -181,6 +181,13 @@ class NudgeEngineFuzzTest {
                     inspect(out, "동작")
                 }
 
+                // 보는 중에 설정의 기준 시간을 바꿈(바로 적용돼야 한다).
+                in 43..46 -> {
+                    live = live?.copy(thresholdMin = 1 + rnd.nextInt(30))
+                    log += "$step +${advance.seconds}s 기준 변경 T=${live?.thresholdMin}"
+                    inspect(engine.tick(now, live), "기준 변경 뒤 틱")
+                }
+
                 // 서비스 재시작: 상태를 꺼내 새 엔진에 이어 받는다. 실제 앱처럼 감지 파이프라인도 다시 떠서
                 // 보던 중이었으면 세션 시작 시각이 새로 잡힌다(NudgeCoordinator: stopKeepingLive → start).
                 in 40..42 -> {

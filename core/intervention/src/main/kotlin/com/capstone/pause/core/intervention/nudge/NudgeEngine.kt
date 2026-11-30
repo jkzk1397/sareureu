@@ -187,6 +187,9 @@ class NudgeEngine(private val zone: ZoneId, private val writer: NudgeWriter, pri
             s.card?.let { out += NudgeCommand.ShowCard(it) }
         }
         if (s.stopped || s.card != null) return out
+        // 첫 카드 전이면 기준 시간을 지금 설정으로 맞춘다: 보는 중에 바꿔도 바로 적용되고,
+        // 이미 넘었으면 이번 틱에 1단계 카드가 뜬다. 카드 뒤(연장 구간)는 설정이 아니라 연장 시간을 따른다.
+        if (s.level == 0) s.dueSec = live.thresholdMin * SEC_PER_MIN
         val elapsed = elapsedSec(s, now)
         if (elapsed >= s.dueSec && !isSnoozed(now)) {
             s.level = when {

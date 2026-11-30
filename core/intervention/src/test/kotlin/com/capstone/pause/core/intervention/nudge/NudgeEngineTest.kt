@@ -48,6 +48,34 @@ class NudgeEngineTest {
     }
 
     @Test
+    fun loweringTheThresholdWhileWatchingShowsCard1RightAway() {
+        val e = engine()
+        assertTrue(e.tick(at(7.0), live(threshold = 15)).card() == null)
+        // 7분 본 상태에서 기준을 5분으로 낮추면 다음 틱에 바로 1단계(5분만 더) 카드.
+        assertEquals(1, e.tick(at(7.0 + 1.0 / 60), live(threshold = 5)).card()?.level)
+    }
+
+    @Test
+    fun raisingTheThresholdWhileWatchingMovesTheFirstCard() {
+        val e = engine()
+        e.tick(at(10.0), live(threshold = 15))
+        val bubble = e.tick(at(10.1), live(threshold = 30)).single() as NudgeCommand.ShowBubble
+        assertEquals(30 * 60L, bubble.windowSec, "링과 남은 시간이 새 기준을 따른다")
+        assertTrue(e.tick(at(16.0), live(threshold = 30)).card() == null)
+        assertEquals(1, e.tick(at(30.0), live(threshold = 30)).card()?.level)
+    }
+
+    @Test
+    fun thresholdChangeAfterTheFirstCardKeepsTheExtensionWindow() {
+        val e = engine()
+        e.tick(at(15.0), live())
+        e.onAction(at(15.1), NudgeUserAction.Extend(1), live())
+        // 연장 뒤에는 설정을 바꿔도 5분 연장 구간 그대로.
+        assertTrue(e.tick(at(16.0), live(threshold = 1)).card() == null)
+        assertEquals(2, e.tick(at(20.2), live(threshold = 1)).card()?.level)
+    }
+
+    @Test
     fun bubbleCarriesSessionAndRealTimeToNextCard() {
         val bubble = engine().tick(at(10.0), live()).single() as NudgeCommand.ShowBubble
         assertEquals(start.toEpochMilli(), bubble.sessionStartMs)
