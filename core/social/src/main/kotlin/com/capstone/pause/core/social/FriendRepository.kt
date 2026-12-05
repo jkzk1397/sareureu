@@ -137,7 +137,7 @@ internal class DemoFriendRepository @Inject constructor(
                 clock.zone,
                 now,
                 profile?.nickname.orEmpty(),
-                profile?.dailyGoalMinutes ?: 0,
+                DemoStreakGoal.minutes(settings.demoMode, profile?.dailyGoalMinutes ?: 0),
             )
             val friends = if (settings.demoMode) demo else emptyList()
             val standings = friends.map {
@@ -204,4 +204,17 @@ internal class DemoFriendRepository @Inject constructor(
         const val HISTORY_DAYS = 90L
         const val DAYS = 7
     }
+}
+
+/**
+ * 시연 모드에서 '나'의 목표 지킴 연속 일수를 셀 하루 목표. 시연 기록(밤형 하루 88~118분, 리포트 '하루 평균 1시간 36분·
+ * 23% 줄었어'와 이어짐)은 온보딩 기본 목표 60분을 늘 넘어 '나'가 0일로 보였다. 발표 이야기("시작보다 줄고, 목표 지킨 날이
+ * 이어지는 중")에 맞게 시연에서만 [DEMO_GOAL_MINUTES]를 쓴다. 기록 숫자를 바꾸면 리포트 수치가 바뀌어서 목표 쪽을 맞춘다.
+ */
+internal object DemoStreakGoal {
+    /** 시연용 하루 목표(분). 밤형 첫날(118분)은 넘고 그 뒤 6일(88~96분)은 지킨다. */
+    const val DEMO_GOAL_MINUTES = 100
+
+    /** 시연이면 시연용 목표, 아니면 프로필 목표. */
+    fun minutes(demoMode: Boolean, profileGoal: Int): Int = if (demoMode) DEMO_GOAL_MINUTES else profileGoal
 }

@@ -76,6 +76,17 @@ class MyStandingTest {
     }
 
     @Test
+    fun demoNightOwlWeekKeepsStreakWithDemoGoal() {
+        // 시연 밤형 주(오늘-7 ~ 오늘-1): 첫날만 목표를 넘는다.
+        val minutes = listOf(118L, 88, 92, 90, 96, 93, 95)
+        val sessions = minutes.mapIndexed { i, m -> session(today.minusDays((7 - i).toLong()), m) }
+        val demo = MyStanding.compute(sessions, today, zone, now, "지수", DemoStreakGoal.minutes(true, 60))
+        val real = MyStanding.compute(sessions, today, zone, now, "지수", DemoStreakGoal.minutes(false, 60))
+        assertEquals(6, demo.streakDays)
+        assertEquals(0, real.streakDays)
+    }
+
+    @Test
     fun withoutBaselineIsMeasuring() {
         val sessions = (3 downTo 1).map { session(today.minusDays(it.toLong()), 30) }
         val me = MyStanding.compute(sessions, today, zone, now, "지수")
