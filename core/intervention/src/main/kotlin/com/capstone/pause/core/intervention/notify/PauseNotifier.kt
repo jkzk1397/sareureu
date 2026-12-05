@@ -168,11 +168,12 @@ class PauseNotifier @Inject constructor(
         ensureChannels()
         val app = appLabel.ifBlank { context.getString(R.string.intervention_app_other) }
         val counting = endAtMs != null
-        // 타이머 바로 옆 글자("04:12" + "후 시청 중단 · 유튜브").
-        val label = context.getString(
-            if (counting) R.string.intervention_timer_left else R.string.intervention_timer_watching,
-            app,
-        )
+        // 타이머 바로 옆 글자("04:12" + "뒤 르르가 말 걸어 · 유튜브"). 시청을 막는 게 아니라 말을 거는 앱이라.
+        val label = if (counting) {
+            context.getString(R.string.intervention_timer_left, app, buddyName)
+        } else {
+            context.getString(R.string.intervention_timer_watching, app)
+        }
         // 사용자 지정 화면을 못 그리는 곳(잠금 화면 일부, 워치)용 제목.
         val title = if (counting) {
             context.getString(R.string.intervention_timer_title, app)
