@@ -216,7 +216,7 @@ private fun StreakRankRow(rank: Int, standing: Standing, isDemo: Boolean) {
             .padding(horizontal = spacing.xs)
             .clearAndSetSemantics { contentDescription = label },
     ) {
-        RankBadge(rank)
+        RankBadge(rank, standing.streakDays)
         // 나는 르르, 친구는 프로필 캐릭터(친구 목록과 같은 그림).
         if (standing.isMe) {
             BuddyAvatar(expression = BuddyExpression.NEUTRAL, size = PauseSizes.rankAvatar, shadow = false)
@@ -242,11 +242,14 @@ private fun StreakRankRow(rank: Int, standing: Standing, isDemo: Boolean) {
     }
 }
 
-/** 이름 왼쪽 순위 표시: 1 = 금 왕관, 2 = 은 메달, 3 = 동 메달(숫자를 안에 같이), 4위부터 숫자만. */
+/**
+ * 이름 왼쪽 순위 표시: 1 = 금 왕관, 2 = 은 메달, 3 = 동 메달(숫자를 안에 같이), 4위부터 숫자만.
+ * 연속 0일은 지킨 날이 없어 같은 순위로 묶여도 왕관·메달 없이 숫자만 보인다(0일 두 사람이 모두 왕관 1위로 보이던 것).
+ */
 @Composable
-private fun RankBadge(rank: Int) {
+private fun RankBadge(rank: Int, streakDays: Int) {
     val colors = PauseTheme.colors
-    when (rank) {
+    when (if (streakDays > 0) rank else NO_MEDAL) {
         1 -> IconWithNumber(R.drawable.friends_ic_crown, colors.rankGold, rank, CROWN_NUMBER_OFFSET)
 
         2 -> IconWithNumber(R.drawable.friends_ic_medal, colors.rankSilver, rank, MEDAL_NUMBER_OFFSET)
@@ -276,6 +279,7 @@ private fun IconWithNumber(icon: Int, tint: Color, number: Int, numberOffset: Fl
 }
 
 private const val THREE_DIGITS = 100
+private const val NO_MEDAL = 0
 private const val FLAME_NUMBER_OFFSET = 0.12f
 private const val CROWN_NUMBER_OFFSET = 0.08f
 private const val MEDAL_NUMBER_OFFSET = 0.17f

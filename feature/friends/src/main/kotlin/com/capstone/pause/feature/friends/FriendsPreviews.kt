@@ -204,3 +204,18 @@ internal fun FriendsStreakDetailPreview() {
         }
     }
 }
+
+/** 둘 다 연속 0일: 같은 1위로 묶여도 왕관 없이 숫자만. */
+@Preview(name = "light streak zero")
+@Preview(name = "dark streak zero", uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+internal fun FriendsStreakZeroPreview() {
+    val me = Standing("me", "나", null, null, 0, true, streakDays = 0)
+    val friend = Standing("d", "달빛", null, null, 0, false, streakDays = 0)
+    val ranking = StreakRanking.build(listOf(me, friend))
+    PauseTheme {
+        Box(Modifier.background(PauseTheme.colors.bg).padding(PauseTheme.spacing.md)) {
+            StreakRankingCard(ranking = ranking, isDemo = false)
+        }
+    }
+}

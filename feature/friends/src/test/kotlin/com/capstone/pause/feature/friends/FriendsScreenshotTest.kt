@@ -49,6 +49,12 @@ class FriendsScreenshotTest {
     fun friendsStreakDetail() =
         shoot("streak_detail", heightDp = 900, themes = listOf(false)) { FriendsStreakDetailPreview() }
 
+    /** 연속 0일 두 사람: 왕관 없이 숫자만(라이트만). */
+    @Test
+    fun friendsStreakZero() = shoot("streak_zero", heightDp = 500, themes = listOf(false)) {
+        FriendsStreakZeroPreview()
+    }
+
     /** 가로 360dp(갤럭시 S22), xxhdpi. 화면이 길어 [heightDp]만큼 세로를 늘려 한 장에 담는다. */
     private fun shoot(
         name: String,
