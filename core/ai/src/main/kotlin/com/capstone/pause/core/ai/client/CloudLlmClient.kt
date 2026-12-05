@@ -25,6 +25,7 @@ import com.google.firebase.ai.type.Tool
 import com.google.firebase.ai.type.content
 import com.google.firebase.ai.type.generationConfig
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.util.concurrent.atomic.AtomicLong
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.serialization.json.Json
@@ -57,6 +58,17 @@ class CloudLlmClient @Inject constructor(@ApplicationContext private val context
     private fun firebaseReady(): Boolean = runCatching { FirebaseApp.getApps(context).isNotEmpty() }.getOrDefault(false)
 
     private val appCheckOnce: Boolean by lazy { AppCheckSetup.install(context, log) }
+
+    /**
+     * 모델이 도구를 부른 응답의 원래 내용(호출 id별). Gemini 3은 다음 요청에 그 응답을 `thought_signature`까지
+     * 그대로 돌려받아야 도구 호출을 이어 가므로(없으면 서버 오류), 엔진에 넘긴 [ToolCall]만으로 다시 만들지 않고
+     * 이것을 그대로 보낸다. 코치 대화 몇 번 분량만 남긴다.
+     */
+    private val modelTurns = object : LinkedHashMap<String, Content>(MAX_KEPT_TURNS, LOAD_FACTOR, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Content>?): Boolean =
+            size > MAX_KEPT_TURNS
+    }
+    private val callSeq = AtomicLong()
 
     private fun newModel(system: String, tools: List<Tool>?, jsonOutput: Boolean): GenerativeModel {
         appCheckOnce
@@ -91,8 +103,7 @@ class CloudLlmClient @Inject constructor(@ApplicationContext private val context
         }.getOrElse { e ->
             log.w(TAG, "cloud generate failed: ${e.javaClass.simpleName}")
             // 서버 오류는 종류만으로는 원인을 알 수 없어 메시지 앞부분을 함께 남긴다(사용 기록은 들어 있지 않다).
-            val detail = e.message?.lineSequence()?.firstOrNull()?.take(FAILURE_DETAIL_CHARS).orEmpty()
-            LlmResult.Failure(listOf(e.javaClass.simpleName, detail).filter { it.isNotBlank() }.joinToString(": "), e)
+            LlmResult.Failure(failureReason(e), e)
         }
     }
 
@@ -101,15 +112,20 @@ class CloudLlmClient @Inject constructor(@ApplicationContext private val context
         return runCatching {
             val tools = listOf(Tool.functionDeclarations(req.tools.map(ToolSchemas::toFirebase)))
             val response = newModel(req.systemPrompt, tools, jsonOutput = false)
-                .generateContent(req.messages.map(::toContent))
+                .generateContent(toContents(req.messages))
             val tokens = response.usageMetadata?.totalTokenCount
             val calls = response.functionCalls
             when {
-                calls.isNotEmpty() -> ChatResult.ToolCalls(
-                    calls.mapIndexed { i, c -> ToolCall(c.id ?: "${c.name}_$i", c.name, JsonObject(c.args)) },
-                    model,
-                    tokens,
-                )
+                calls.isNotEmpty() -> {
+                    // 서버가 id를 주지 않으면 대화 전체에서 겹치지 않는 id를 붙인다(원래 내용을 찾는 열쇠).
+                    val toolCalls = calls.map { c ->
+                        ToolCall(c.id ?: "${c.name}_${callSeq.incrementAndGet()}", c.name, JsonObject(c.args))
+                    }
+                    response.candidates.firstOrNull()?.content?.let { original ->
+                        synchronized(modelTurns) { toolCalls.forEach { modelTurns[it.id] = original } }
+                    }
+                    ChatResult.ToolCalls(toolCalls, model, tokens)
+                }
 
                 !response.text.isNullOrBlank() -> ChatResult.Final(response.text.orEmpty(), model, tokens)
 
@@ -117,30 +133,76 @@ class CloudLlmClient @Inject constructor(@ApplicationContext private val context
             }
         }.getOrElse { e ->
             log.w(TAG, "cloud chat failed: ${e.javaClass.simpleName}")
-            ChatResult.Failure(e.javaClass.simpleName, e)
+            ChatResult.Failure(failureReason(e), e)
         }
     }
 
-    private fun toContent(m: ChatMessage): Content = when (m) {
-        is ChatMessage.User -> content("user") { text(m.text) }
+    /** 실패 이유: 예외 종류 + 메시지 첫 줄 앞부분(서버 오류는 종류만으로 원인을 알 수 없다. 사용 기록은 들어 있지 않다). */
+    private fun failureReason(e: Throwable): String {
+        val detail = e.message?.lineSequence()?.firstOrNull()?.take(FAILURE_DETAIL_CHARS).orEmpty()
+        return listOf(e.javaClass.simpleName, detail).filter { it.isNotBlank() }.joinToString(": ")
+    }
 
-        is ChatMessage.Model -> {
-            val parts = mutableListOf<Part>()
-            m.text?.takeIf { it.isNotBlank() }?.let { parts += TextPart(it) }
-            m.toolCalls.forEach { parts += FunctionCallPart(it.name, it.args, it.id) }
-            Content("model", parts)
+    /** 엔진 메시지 → Firebase 내용. 이어진 도구 결과들은 user 내용 하나로 묶는다(한 번의 호출에 대한 답). */
+    private fun toContents(messages: List<ChatMessage>): List<Content> {
+        val out = mutableListOf<Content>()
+        val pending = mutableListOf<Part>()
+        fun flush() {
+            if (pending.isNotEmpty()) {
+                // Gemini Developer API는 역할로 user·model만 받는다("function"은 서버 오류).
+                out += Content("user", pending.toList())
+                pending.clear()
+            }
         }
+        messages.forEach { m ->
+            if (m is ChatMessage.ToolResult) {
+                pending += toolResponse(m)
+            } else {
+                flush()
+                out += when (m) {
+                    is ChatMessage.User -> content("user") { text(m.text) }
+                    is ChatMessage.Model -> modelTurn(m)
+                    is ChatMessage.ToolResult -> error("unreachable")
+                }
+            }
+        }
+        flush()
+        return out
+    }
 
-        is ChatMessage.ToolResult -> {
-            val body = runCatching { json.parseToJsonElement(m.json).jsonObject }
-                .getOrElse { buildJsonObject { put("result", json.parseToJsonElement("\"${m.json}\"")) } }
-            Content("function", listOf(FunctionResponsePart(m.name, body, m.callId)))
+    /** 도구를 부른 모델 말이면 서버가 준 원래 내용(thought_signature 포함)을, 엔진이 앞의 몇 개만 실행했으면 그만큼만. */
+    private fun modelTurn(m: ChatMessage.Model): Content {
+        val original = m.toolCalls.firstNotNullOfOrNull { synchronized(modelTurns) { modelTurns[it.id] } }
+            ?: return modelContent(m)
+        var kept = 0
+        val parts = original.parts.filter { part ->
+            part !is FunctionCallPart || (kept < m.toolCalls.size).also { if (it) kept++ }
         }
+        return Content("model", parts)
+    }
+
+    private fun toolResponse(m: ChatMessage.ToolResult): Part {
+        val body = runCatching { json.parseToJsonElement(m.json).jsonObject }
+            .getOrElse { buildJsonObject { put("result", json.parseToJsonElement("\"${m.json}\"")) } }
+        // 서버가 준 id가 있을 때만 돌려준다(우리가 붙인 id는 서버가 모른다).
+        val serverId = synchronized(modelTurns) { modelTurns[m.callId] }?.parts
+            ?.filterIsInstance<FunctionCallPart>()?.firstOrNull { it.id == m.callId }?.id
+        return FunctionResponsePart(m.name, body, serverId)
+    }
+
+    /** 원래 응답을 못 찾은 모델 말(최종 답 등)을 다시 만든다. */
+    private fun modelContent(m: ChatMessage.Model): Content {
+        val parts = mutableListOf<Part>()
+        m.text?.takeIf { it.isNotBlank() }?.let { parts += TextPart(it) }
+        m.toolCalls.forEach { parts += FunctionCallPart(it.name, it.args, it.id) }
+        return Content("model", parts)
     }
 
     private companion object {
         const val TAG = "CloudLlmClient"
         const val JSON_MIME = "application/json"
-        const val FAILURE_DETAIL_CHARS = 80
+        const val FAILURE_DETAIL_CHARS = 120
+        const val MAX_KEPT_TURNS = 32
+        const val LOAD_FACTOR = 0.75f
     }
 }
