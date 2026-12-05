@@ -133,7 +133,11 @@ internal class DefaultInsightRepository @Inject constructor(
             )
         }
         return TodaySummary(
-            now = ZonedDateTime.ofInstant(now, zone),
+            // 머리글 시각만 발표용으로(시연 모드의 발표용 시각 고정). 계산은 위에서 실제 시각으로 끝났다.
+            now = ZonedDateTime.ofInstant(
+                PresentationHeaderTime.of(now, zone, settings.demoMode && settings.demoPinnedTime, todaysSessions),
+                zone,
+            ),
             isDemo = settings.demoMode,
             minutesByHour = bins.minutesByHour,
             totalMinutes = total,
