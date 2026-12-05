@@ -207,13 +207,16 @@ internal class DemoFriendRepository @Inject constructor(
 }
 
 /**
- * 시연 모드에서 '나'의 목표 지킴 연속 일수를 셀 하루 목표. 시연 기록(밤형 하루 88~118분, 리포트 '하루 평균 1시간 36분·
+ * 시연 모드에서 '나'의 목표 지킴 연속 일수를 셀 하루 목표. 시연 기록(밤형 리포트 주 6일이 하루 104~135분, 리포트 '하루 평균 1시간 36분·
  * 23% 줄었어'와 이어짐)은 온보딩 기본 목표 60분을 늘 넘어 '나'가 0일로 보였다. 발표 이야기("시작보다 줄고, 목표 지킨 날이
  * 이어지는 중")에 맞게 시연에서만 [DEMO_GOAL_MINUTES]를 쓴다. 기록 숫자를 바꾸면 리포트 수치가 바뀌어서 목표 쪽을 맞춘다.
  */
 internal object DemoStreakGoal {
-    /** 시연용 하루 목표(분). 밤형 첫날(118분)은 넘고 그 뒤 6일(88~96분)은 지킨다. */
-    const val DEMO_GOAL_MINUTES = 100
+    /**
+     * 시연용 하루 목표(분). 밤형 리포트 주(고정 시드라 늘 같음: 135·104·108·106·112·107분)는 첫날만 넘고 그 뒤 5일을 지킨다.
+     * 출퇴근형(하루 약 70분)·도미노형(약 56분)은 모두 지킨다. 100분이면 밤형이 매일 넘어 0일이 된다.
+     */
+    const val DEMO_GOAL_MINUTES = 120
 
     /** 시연이면 시연용 목표, 아니면 프로필 목표. */
     fun minutes(demoMode: Boolean, profileGoal: Int): Int = if (demoMode) DEMO_GOAL_MINUTES else profileGoal
