@@ -10,7 +10,11 @@ import com.capstone.pause.core.sensing.context.DefaultDayRhythm
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 
 /** 충전·이어폰 상태(맥락 확신도용). 첫 잠금 해제는 `SessionTracker`가 센다. */
 interface DeviceSignalReader {
@@ -47,6 +51,9 @@ internal class AndroidDeviceSignalReader @Inject constructor(@ApplicationContext
 fun interface DayRhythmProvider {
     /** 지금 리듬. */
     suspend fun current(): DayRhythm
+
+    /** 리듬이 바뀔 때마다 새 값(감지 중에 설정에서 고쳐도 바로 맥락에 반영하려고). 기본은 지금 값 한 번. */
+    fun rhythms(): Flow<DayRhythm> = flow { emit(current()) }
 }
 
 /** 프로필의 하루 리듬. 프로필이 없으면(온보딩 전) [DefaultDayRhythm]. */
@@ -54,4 +61,7 @@ fun interface DayRhythmProvider {
 internal class ProfileDayRhythmProvider @Inject constructor(private val profileRepository: ProfileRepository) :
     DayRhythmProvider {
     override suspend fun current(): DayRhythm = profileRepository.profile.first()?.rhythm ?: DefaultDayRhythm.VALUE
+
+    override fun rhythms(): Flow<DayRhythm> =
+        profileRepository.profile.map { it?.rhythm ?: DefaultDayRhythm.VALUE }.distinctUntilChanged()
 }

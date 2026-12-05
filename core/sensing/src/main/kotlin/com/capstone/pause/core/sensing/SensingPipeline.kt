@@ -77,14 +77,16 @@ class SensingPipeline @Inject constructor(
                         list.filter { it.enabled }.map { it.packageName }.toSet()
                 }
             }
-            val currentRhythm = rhythm.current()
+            // 감지 중에 하루 리듬을 고쳐도 다음 세션부터 바로 반영한다(예전엔 감지를 켤 때 한 번만 읽었다).
+            val currentRhythm = MutableStateFlow(rhythm.current())
+            launch { rhythm.rhythms().collect { currentRhythm.value = it } }
             val t = SessionTracker(
                 isShortform = { it in tracked.value },
                 kinds = kinds,
                 classify = { start, firstUnlock ->
                     ContextClassifier.classify(
                         ZonedDateTime.ofInstant(start, clock.zone),
-                        currentRhythm,
+                        currentRhythm.value,
                         DeviceSignals(signals.charging(), signals.headphones(), firstUnlock),
                     )
                 },
