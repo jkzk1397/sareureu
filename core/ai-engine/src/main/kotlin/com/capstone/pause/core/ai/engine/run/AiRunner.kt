@@ -20,6 +20,7 @@ import com.capstone.pause.core.ai.engine.schema.WeeklyReportOut
 import com.capstone.pause.core.ai.engine.validate.ContextCheckValidator
 import com.capstone.pause.core.ai.engine.validate.CopyPackValidator
 import com.capstone.pause.core.ai.engine.validate.PokeDraftValidator
+import com.capstone.pause.core.ai.engine.validate.RetryHints
 import com.capstone.pause.core.ai.engine.validate.TextRules
 import com.capstone.pause.core.ai.engine.validate.Validation
 import com.capstone.pause.core.ai.engine.validate.WeeklyReportValidator
@@ -218,8 +219,17 @@ class AiRunner(
         throw IllegalStateException("모의 결과가 검증 실패: ${feature.promptId}: $reason")
     }
 
-    private fun retryNote(reasons: List<String>) =
-        "<validator_errors>${reasons.joinToString("; ")}</validator_errors>\n위 규칙 위반을 고쳐 JSON만 다시 써 줘."
+    /** 재요청 안내: 막힌 이유 + 이유별로 고치는 방법([RetryHints]). */
+    internal fun retryNote(reasons: List<String>): String {
+        val hints = RetryHints.forReasons(reasons)
+        val fix = if (hints.isEmpty()) {
+            ""
+        } else {
+            "\n<how_to_fix>\n" + hints.joinToString("\n") { "- $it" } +
+                "\n</how_to_fix>"
+        }
+        return "<validator_errors>${reasons.joinToString("; ")}</validator_errors>$fix\n위 규칙 위반을 고쳐 JSON만 다시 써 줘."
+    }
 
     /**
      * 읽지 못한 이유 첫 줄(빠진 필드·틀린 자리)을 붙인다. 감사 로그에서 원인을 보고, 재시도 프롬프트로 모델이 고칠 수 있게 한다.
